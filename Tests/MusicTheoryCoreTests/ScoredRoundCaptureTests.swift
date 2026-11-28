@@ -8,12 +8,14 @@ import Testing
                                 sessionID: "session-1", roundID: "round-1", attempt: 1)
     var capture = try #require(ScoredRoundCapture(key: key, origin: origin, eventID: "event-1", kind: .practice))
     let now = Date(timeIntervalSince1970: 1_000)
-    let first = try #require(capture.record(outcome: .failure, assisted: true, at: now))
+    let firstResult = capture.record(outcome: .failure, assisted: true, at: now)
+    let first = try #require(firstResult)
     #expect(first.key == key)
     #expect(first.origin == origin)
     #expect(first.outcome == .failure)
     #expect(first.assisted)
-    #expect(capture.record(outcome: .success, assisted: false, at: now) == nil)
+    let retryResult = capture.record(outcome: .success, assisted: false, at: now)
+    #expect(retryResult == nil)
 }
 
 @Test func aRoundCaptureRequiresValidScoredContext() {
