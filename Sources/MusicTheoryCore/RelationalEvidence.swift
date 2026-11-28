@@ -33,6 +33,23 @@ public enum EvidenceOutcome: String, Codable, Hashable, Sendable {
     case success, failure
 }
 
+/// Opaque identifiers identify an exercise mode and a single round within a session.
+public struct EvidenceOrigin: Codable, Hashable, Sendable {
+    public let activityID: String
+    public let modeID: String
+    public let sessionID: String
+    public let roundID: String
+    public let attempt: Int
+
+    public init(activityID: String, modeID: String, sessionID: String, roundID: String, attempt: Int) {
+        self.activityID = activityID
+        self.modeID = modeID
+        self.sessionID = sessionID
+        self.roundID = roundID
+        self.attempt = attempt
+    }
+}
+
 /// An event ID must identify one completed action, including across repeated callbacks.
 public struct LearningEvidence: Codable, Hashable, Sendable {
     public let id: String
@@ -41,15 +58,17 @@ public struct LearningEvidence: Codable, Hashable, Sendable {
     public let outcome: EvidenceOutcome
     public let assisted: Bool
     public let occurredAt: Date
+    public let origin: EvidenceOrigin?
 
     public init(id: String, key: EvidenceKey, kind: EvidenceKind, outcome: EvidenceOutcome,
-                assisted: Bool, occurredAt: Date) {
+                assisted: Bool, occurredAt: Date, origin: EvidenceOrigin? = nil) {
         self.id = id
         self.key = key
         self.kind = kind
         self.outcome = outcome
         self.assisted = assisted
         self.occurredAt = occurredAt
+        self.origin = origin
     }
 }
 
@@ -60,6 +79,12 @@ public enum EvidenceState: String, Codable, Hashable, Sendable {
 /// Preliminary deterministic classification. These thresholds are product heuristics,
 /// not a measurement of learning effectiveness or a claim of mastery.
 public enum EvidenceAssessment {
+    private struct RoundIdentity: Hashable {
+        let activityID: String
+        let sessionID: String
+        let roundID: String
+    }
+
     public static func evaluate(_ events: [LearningEvidence], for key: EvidenceKey, asOf date: Date) -> EvidenceState {
         // Reject ambiguous identifiers altogether; choosing either conflicting value
         // would let event order change the result.
@@ -68,13 +93,26 @@ public enum EvidenceAssessment {
             guard let first = group.first, group.allSatisfy({ $0 == first }) else { return nil }
             return first
         }
-        let observations = unique.filter {
+        // Observations lacking provenance or representing retries cannot establish
+        // independent performance. Ambiguous duplicate round records are discarded.
+        let qualified = unique.filter { event in
+            guard let origin = event.origin else { return false }
+            return !origin.activityID.isEmpty && !origin.modeID.isEmpty &&
+                !origin.sessionID.isEmpty && !origin.roundID.isEmpty && origin.attempt == 1
+        }
+        let rounds = Dictionary(grouping: qualified) { event in
+            let origin = event.origin!
+            return RoundIdentity(activityID: origin.activityID, sessionID: origin.sessionID, roundID: origin.roundID)
+        }
+        let independent = rounds.values.compactMap { $0.count == 1 ? $0.first : nil }
+        let observations = qualified.filter {
             $0.key == key && $0.occurredAt <= date && ($0.kind == .practice || $0.kind == .review)
         }
-        // A later failure invalidates previous success evidence. At equal timestamps,
-        // failure wins so ordering cannot grant retained status.
+        // A later failure invalidates previous success evidence. Even a failure in
+        // an ambiguous round is conservative evidence against older retention.
         let lastFailure = observations.filter { $0.outcome == .failure }.map(\.occurredAt).max()
-        let relevant = observations.filter {
+        let relevant = independent.filter {
+            $0.key == key && $0.occurredAt <= date && ($0.kind == .practice || $0.kind == .review) &&
             !$0.assisted && $0.outcome == .success &&
                 (lastFailure == nil || $0.occurredAt > lastFailure!)
         }

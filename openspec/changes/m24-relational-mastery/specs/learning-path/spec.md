@@ -4,7 +4,7 @@
 
 ### Requirement: Evidence preserves the nature and context of learning
 
-The system SHALL distinguish exploration, self-reported review and observed practice; each observed practice event SHALL identify its concept, task, instrument context, assistance, outcome and occurrence time. Event producers SHALL only record completed evaluable actions, once per action.
+The system SHALL distinguish exploration, self-reported review and observed practice; each observed practice event SHALL identify its concept, task, instrument context, assistance, outcome and occurrence time. Event producers SHALL only record completed evaluable actions, once per action. An independently counted first attempt SHALL carry a nonempty activity, mode, session and round identifier; missing provenance, retries and conflicting records for the same round SHALL NOT count as independent evidence.
 
 #### Scenario: Atlas exploration
 - **GIVEN** a learner explores an interval in Music Atlas
