@@ -79,10 +79,10 @@ public enum EvidenceAssessment {
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         let hasDelayedReview = relevant.contains { review in
             guard review.kind == .review else { return false }
-            return practice.contains {
+            return practice.filter {
                 calendar.startOfDay(for: $0.occurredAt) < calendar.startOfDay(for: review.occurredAt)
-            }
+            }.count >= 2
         }
-        return practice.count >= 2 && hasDelayedReview ? .retained : .practiced
+        return hasDelayedReview ? .retained : .practiced
     }
 }
