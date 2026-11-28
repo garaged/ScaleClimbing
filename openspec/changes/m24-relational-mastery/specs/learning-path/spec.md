@@ -1,0 +1,74 @@
+# M24 — Relational learning evidence
+
+## ADDED Requirements
+
+### Requirement: Evidence preserves the nature and context of learning
+
+The system SHALL distinguish exploration, self-reported review and observed practice; each observed practice event SHALL identify its concept, task, instrument context, assistance, outcome and occurrence time. Event producers SHALL only record completed evaluable actions, once per action.
+
+#### Scenario: Atlas exploration
+- **GIVEN** a learner explores an interval in Music Atlas
+- **WHEN** the learner opens or plays its instrument mappings
+- **THEN** the system SHALL NOT record a scored success, retention or demonstrated mastery.
+
+#### Scenario: repeated callback
+- **GIVEN** an exercise action already recorded with an event identifier
+- **WHEN** the same completion callback is received again
+- **THEN** it SHALL NOT count as another independent success.
+
+### Requirement: Instrument proficiency requires instrument-specific evidence
+
+The system SHALL maintain instrument-specific performance separately from theory evidence. Cross-instrument evidence MAY inform an explicitly explained recommendation but SHALL NOT count as successful target-instrument practice, retention or mastery.
+
+#### Scenario: transfer from piano
+- **GIVEN** successful piano chord practice and no guitar performance evidence
+- **WHEN** guitar proficiency is evaluated
+- **THEN** it SHALL remain unproven
+- **AND** a recommendation MAY explain that related piano practice makes guitar a useful next activity.
+
+### Requirement: Retention requires a delayed successful review
+
+The system SHALL distinguish observed practice from retention and provisional demonstrated mastery. Any mastery rule SHALL require independent unassisted successes and successful review on a later day, and SHALL expose its reason and limits. Failure, exploration and self-report alone SHALL NOT confer mastery.
+
+#### Scenario: successes on one day
+- **GIVEN** repeated independent unassisted successes within one day
+- **WHEN** mastery is evaluated
+- **THEN** the system SHALL NOT describe retention or mastery as demonstrated.
+
+#### Scenario: assisted or failed answer
+- **GIVEN** an assisted success or failed answer
+- **WHEN** progress is evaluated
+- **THEN** that event SHALL NOT count as an unassisted success.
+
+### Requirement: Preserve historical progress
+
+The system SHALL preserve existing review records, dates and accessibility settings through deterministic, repeatable migration. Historical self-reported review SHALL remain identified as such; migration SHALL NOT invent observed performance. Unreadable or unsupported future data SHALL NOT be silently overwritten.
+
+#### Scenario: legacy progress survives
+- **GIVEN** a valid M13 progress payload with review records and preferences
+- **WHEN** it is loaded and saved repeatedly
+- **THEN** its original records and preferences SHALL remain available
+- **AND** no measured mastery evidence SHALL be inferred.
+
+#### Scenario: unsupported payload
+- **GIVEN** a payload with a newer unsupported schema or malformed bytes
+- **WHEN** the application loads and attempts to save progress
+- **THEN** it SHALL preserve those bytes and report an actionable storage failure.
+
+### Requirement: Recommendations are transparent and optional
+
+Recommendations SHALL provide a specific evidence-based reason and route to a suitable activity. Prerequisites SHALL guide rather than lock access. Atlas MAY be recommended as an exploratory resource, clearly identified as unscored. Existing activity scoring and manual review shall remain available; self-report SHALL NOT be misrepresented as measured mastery.
+
+#### Scenario: due review
+- **GIVEN** a review is due and its evidence is available
+- **WHEN** the plan is constructed
+- **THEN** the learner SHALL see why it is suggested and be able to open the activity.
+
+### Requirement: Accessibility, privacy and instrument regressions
+
+The feature SHALL operate offline with local data, English and es-MX, VoiceOver and Dynamic Type on supported devices. It SHALL NOT require microphone permission or modify accepted M23 audio and touch behavior.
+
+#### Scenario: recommendation explanation
+- **GIVEN** VoiceOver or large text is enabled
+- **WHEN** a learner navigates a recommendation
+- **THEN** its activity and reason SHALL remain accessible without relying solely on color.
