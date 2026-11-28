@@ -1,16 +1,25 @@
 import MusicTheoryCore
 import SwiftUI
+import ScaleClimbingProgress
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public struct NoteHunterGameView: View {
     @StateObject private var viewModel: NoteHunterViewModel
     private let onPlayPitch: (Pitch) -> Void
+    private let evidenceStore: UserDefaultsEvidenceStore
+    @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
+    @State private var evidenceSaveFailed = false
 
     public init(
         viewModel: @autoclosure @escaping () -> NoteHunterViewModel = NoteHunterViewModel(),
-        onPlayPitch: @escaping (Pitch) -> Void = { _ in }
+        onPlayPitch: @escaping (Pitch) -> Void = { _ in },
+        evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore()
     ) {
         _viewModel = StateObject(wrappedValue: viewModel())
         self.onPlayPitch = onPlayPitch
+        self.evidenceStore = evidenceStore
     }
 
     public var body: some View {
@@ -19,6 +28,11 @@ public struct NoteHunterGameView: View {
             header
             keyboard
             feedback
+            if evidenceSaveFailed {
+                Text("This practice result could not be saved. Your exercise score is still available for this session.")
+                    .font(.footnote)
+                    .accessibilityIdentifier("noteHunter.evidenceSaveFailed")
+            }
             controls
             Spacer(minLength: 0)
         }
@@ -46,8 +60,24 @@ public struct NoteHunterGameView: View {
             highlightedPitchClass: viewModel.selectedPitchClass,
             purpose: .noteIdentification,
             onKeyPreview: { onPlayPitch($0.pitch) },
-            onKeyTap: { viewModel.submit($0) }
+            onKeyTap: { key in
+                guard let event = viewModel.submit(key, assisted: answerIsAssisted) else { return }
+                do { try evidenceStore.append(event) }
+                catch { evidenceSaveFailed = true }
+            }
         )
+    }
+
+    private var answerIsAssisted: Bool {
+        let level = LearningAssistanceLevel(rawValue: assistanceRaw) ?? .standard
+        let namesVisible = PianoKeyboardLabelPolicy.showsNames(for: .noteIdentification, assistance: level)
+        #if canImport(UIKit)
+        // VoiceOver labels disclose key names even when visual labels are hidden.
+        return namesVisible || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+        #else
+        // Conservatively avoid claiming unassisted performance on unverified platforms.
+        return true
+        #endif
     }
 
     private var feedback: some View {

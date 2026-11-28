@@ -1,4 +1,6 @@
+import Foundation
 import MusicTheoryCore
+import ScaleClimbingProgress
 @testable import ScaleClimbingPresentation
 import Testing
 
@@ -60,4 +62,28 @@ import Testing
     viewModel.advanceToNextPrompt()
 
     #expect(viewModel.targetPitchClass == .c)
+}
+
+@MainActor
+@Test func noteHunterPersistsOnlyTheFirstAttemptWithItsSubjectAndAssistance() throws {
+    let suite = "NoteHunterEvidenceTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let vm = NoteHunterViewModel(target: .c, targetSequence: [.c, .d])
+    let time = Date(timeIntervalSince1970: 10_000)
+    let first = try #require(vm.submit(PianoKeyModel(pitch: Pitch(.d, octave: 4)), assisted: true, on: time))
+    try store.append(first)
+    #expect(first.outcome == .failure)
+    #expect(first.assisted)
+    #expect(first.key.subjectID == "pitch-class:0")
+    #expect(vm.submit(PianoKeyModel(pitch: Pitch(.c, octave: 4)), on: time) == nil)
+    #expect(vm.correctCount == 1)
+    #expect(vm.attemptCount == 2)
+    vm.advanceToNextPrompt()
+    let next = try #require(vm.submit(PianoKeyModel(pitch: Pitch(.d, octave: 4)), on: time))
+    try store.append(next)
+    #expect(next.key.subjectID == "pitch-class:2")
+    #expect(next.origin?.roundID != first.origin?.roundID)
+    #expect(try store.load() == [first, next])
 }

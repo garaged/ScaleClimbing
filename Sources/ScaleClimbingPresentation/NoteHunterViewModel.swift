@@ -13,6 +13,8 @@ public final class NoteHunterViewModel: ObservableObject {
     public let keyboard: PianoKeyboardModel
     public let targetSequence: [PitchClass]
     private var targetIndex: Int
+    private let evidenceSessionID: String
+    private var evidenceCapture: ScoredRoundCapture
 
     public init(
         target: PitchClass = .c,
@@ -28,6 +30,9 @@ public final class NoteHunterViewModel: ObservableObject {
         self.keyboard = keyboard
         self.correctCount = correctCount
         self.attemptCount = attemptCount
+        let sessionID = UUID().uuidString
+        self.evidenceSessionID = sessionID
+        self.evidenceCapture = Self.makeCapture(sessionID: sessionID, target: resolvedSequence[self.targetIndex])
     }
 
     public var targetPitchClass: PitchClass {
@@ -51,7 +56,8 @@ public final class NoteHunterViewModel: ObservableObject {
         "\(correctCount)/\(attemptCount) correct"
     }
 
-    public func submit(_ key: PianoKeyModel) {
+    @discardableResult
+    public func submit(_ key: PianoKeyModel, assisted: Bool = false, on date: Date = Date()) -> LearningEvidence? {
         selectedPitchClass = key.pitchClass
         let evaluation = ExerciseEvaluator.evaluate(.pitchClass(key.pitchClass), for: prompt)
         lastEvaluation = evaluation
@@ -59,11 +65,14 @@ public final class NoteHunterViewModel: ObservableObject {
         if evaluation.isCorrect {
             correctCount += 1
         }
+        return evidenceCapture.record(outcome: evaluation.isCorrect ? .success : .failure,
+                                      assisted: assisted, at: date)
     }
 
     public func advanceToNextPrompt() {
         targetIndex = (targetIndex + 1) % targetSequence.count
         prompt = ExerciseFactory.noteHunter(target: targetSequence[targetIndex])
+        evidenceCapture = Self.makeCapture(sessionID: evidenceSessionID, target: targetSequence[targetIndex])
         selectedPitchClass = nil
         lastEvaluation = nil
     }
@@ -76,4 +85,13 @@ public final class NoteHunterViewModel: ObservableObject {
         correctCount = 0
         attemptCount = 0
     }
+    private static func makeCapture(sessionID: String, target: PitchClass) -> ScoredRoundCapture {
+        let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano,
+                              subjectID: "pitch-class:\(target.rawValue)")
+        let origin = EvidenceOrigin(activityID: "note-hunter", modeID: "find-note",
+                                    sessionID: sessionID, roundID: UUID().uuidString, attempt: 1)
+        // All identifiers are generated nonempty and this is a scored practice.
+        return ScoredRoundCapture(key: key, origin: origin, eventID: UUID().uuidString, kind: .practice)!
+    }
+
 }

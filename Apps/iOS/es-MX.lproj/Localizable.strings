@@ -249,3 +249,5 @@
 
 "A review you marked is due." = "Es momento de un repaso que marcaste.";
 "Mark reviewed records your own report; it does not measure mastery." = "Marcar como repasado registra tu propio reporte; no mide el dominio.";
+
+"This practice result could not be saved. Your exercise score is still available for this session." = "No se pudo guardar este resultado. La puntuación del ejercicio sigue disponible durante esta sesión.";
