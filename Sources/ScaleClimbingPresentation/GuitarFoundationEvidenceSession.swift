@@ -51,15 +51,17 @@ public struct GuitarFoundationEvidenceSession {
         let concept: EvidenceConcept
         let task: EvidenceTask
         switch round.mode {
-        case .noteClass, .exactPitch, .transfer:
+        case .noteClass, .exactPitch:
             concept = .notes
             task = .identification
+        case .transfer:
+            concept = .notes
+            task = .transfer
         case .unison, .octave, .interval:
             concept = .intervals
             task = .navigation
         }
-        return EvidenceKey(concept: concept, task: task, instrument: .guitar,
-                           subjectID: "guitar-foundations:v1:\(round.mode.rawValue):\(subject)")
+        return EvidenceKey(concept: concept, task: task, instrument: .guitar, subjectID: subject)
     }
 
     private static func positionID(_ position: InstrumentPosition) -> String {

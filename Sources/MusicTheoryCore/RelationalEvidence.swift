@@ -6,7 +6,7 @@ public enum EvidenceConcept: String, Codable, Hashable, Sendable {
 }
 
 public enum EvidenceTask: String, Codable, Hashable, Sendable {
-    case identification, construction, navigation, listening
+    case identification, construction, navigation, listening, transfer
 }
 
 public enum EvidenceInstrument: String, Codable, Hashable, Sendable {

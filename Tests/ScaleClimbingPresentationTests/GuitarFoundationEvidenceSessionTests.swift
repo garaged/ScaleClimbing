@@ -19,7 +19,13 @@ import Testing
         #expect(event.assisted)
         #expect(event.key.instrument == .guitar)
         #expect(event.origin?.modeID == mode.rawValue)
-        #expect(event.key.subjectID?.contains("guitar-foundations:v1:") == true)
+        #expect(event.key.subjectID?.isEmpty == false)
+        if mode == .transfer { #expect(event.key.task == .transfer) }
+        if mode == .noteClass {
+            if case .pitchClass(let pitchClass) = round.criterion {
+                #expect(event.key.subjectID == "pitch-class:\(pitchClass.rawValue)")
+            } else { Issue.record("Expected pitch class") }
+        }
         practice.select(mode)
         let retry = practice.submit(answer, assisted: false)
         #expect(retry.result == true)
