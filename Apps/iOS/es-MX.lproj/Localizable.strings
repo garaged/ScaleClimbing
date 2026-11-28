@@ -246,3 +246,6 @@
 "Back" = "Atrás";
 
 "Saved learning progress cannot be read. Existing data has been preserved. Restart the app or seek support before changing progress." = "No se puede leer el progreso guardado. Los datos existentes se han conservado. Reinicia la app o busca ayuda antes de cambiar tu progreso.";
+
+"A review you marked is due." = "Es momento de un repaso que marcaste.";
+"Mark reviewed records your own report; it does not measure mastery." = "Marcar como repasado registra tu propio reporte; no mide el dominio.";

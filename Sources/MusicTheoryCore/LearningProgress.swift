@@ -117,7 +117,7 @@ public struct DailyPracticeItem: Hashable, Sendable, Identifiable {
     public var reason: String {
         record.level == 0
             ? skill.firstReviewReason
-            : "Due review at mastery \(record.level)."
+            : "A review you marked is due."
     }
 }
 
