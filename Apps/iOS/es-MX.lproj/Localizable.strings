@@ -244,3 +244,5 @@
 
 /* M23 isolated instrument workspace */
 "Back" = "Atrás";
+
+"Saved learning progress cannot be read. Existing data has been preserved. Restart the app or seek support before changing progress." = "No se puede leer el progreso guardado. Los datos existentes se han conservado. Reinicia la app o busca ayuda antes de cambiar tu progreso.";

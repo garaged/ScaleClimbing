@@ -17,6 +17,10 @@ public struct LearningPathGameView: View {
                     .font(.title3.weight(.semibold))
                     .accessibilityIdentifier("path.title")
 
+                if viewModel.storageUnavailable {
+                    Text("Saved learning progress cannot be read. Existing data has been preserved. Restart the app or seek support before changing progress.")
+                        .accessibilityIdentifier("path.storageUnavailable")
+                } else {
                 Toggle(
                     "Simplified explanations",
                     isOn: Binding(
@@ -62,6 +66,7 @@ public struct LearningPathGameView: View {
                     }
                     .padding()
                     .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                }
                 }
             }
             .padding(.vertical)

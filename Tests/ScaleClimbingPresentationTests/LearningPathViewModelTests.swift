@@ -34,3 +34,19 @@ import Testing
     #expect(reloaded.progress.accessibility.simplifiedExplanations)
     #expect(!reloaded.progress.accessibility.largeControls)
 }
+
+@MainActor
+@Test func unavailableStoredProgressCannotBeChanged() {
+    let suite = "LearningPathViewModelTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let original = Data("unreadable".utf8)
+    defaults.set(original, forKey: "progress")
+    let store = UserDefaultsLearningProgressStore(defaults: defaults, key: "progress")
+    let vm = LearningPathViewModel(store: store, today: Date(timeIntervalSince1970: 1_000))
+    #expect(vm.storageUnavailable)
+    vm.markReviewed(.notes)
+    vm.setSimplified(true)
+    #expect(defaults.data(forKey: "progress") == original)
+    #expect(vm.progress.records.isEmpty)
+}

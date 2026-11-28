@@ -167,6 +167,11 @@ public enum DailyPracticePlan {
 }
 
 public protocol LearningProgressStore: AnyObject {
+    var storageUnavailable: Bool { get }
     func load() -> LearningProgress
     func save(_ progress: LearningProgress)
+}
+
+public extension LearningProgressStore {
+    var storageUnavailable: Bool { false }
 }

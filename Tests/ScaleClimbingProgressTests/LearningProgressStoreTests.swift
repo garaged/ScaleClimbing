@@ -35,10 +35,12 @@ import MusicTheoryCore
     let store = UserDefaultsLearningProgressStore(defaults: defaults, key: "progress")
 
     var fallback = store.load()
+    #expect(store.storageUnavailable)
     fallback.accessibility.simplifiedExplanations = true
     store.save(fallback)
 
     #expect(defaults.data(forKey: "progress") == original)
+    #expect(store.storageUnavailable)
 }
 
 @Test func legacyProgressWithUnknownNestedFieldsIsNotOverwritten() throws {
