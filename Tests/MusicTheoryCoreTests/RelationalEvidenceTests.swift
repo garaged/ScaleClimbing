@@ -34,3 +34,21 @@ import Testing
     ]
     #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day) == .unproven)
 }
+
+@Test func delayedReviewMustFollowBothPracticeEvents() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .navigation, instrument: .guitar)
+    let first = LearningEvidence(id: "first", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let review = LearningEvidence(id: "review", key: key, kind: .review, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
+    let later = LearningEvidence(id: "later", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(172_800))
+    #expect(EvidenceAssessment.evaluate([later, review, first], for: key, asOf: later.occurredAt) == .practiced)
+}
+
+@Test func conflictingDuplicateIdsDoNotDependOnInputOrder() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .chords, task: .construction, instrument: .piano)
+    let success = LearningEvidence(id: "same", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let failure = LearningEvidence(id: "same", key: key, kind: .practice, outcome: .failure, assisted: false, occurredAt: day)
+    #expect(EvidenceAssessment.evaluate([success, failure], for: key, asOf: day) == .unproven)
+    #expect(EvidenceAssessment.evaluate([failure, success], for: key, asOf: day) == .unproven)
+}
