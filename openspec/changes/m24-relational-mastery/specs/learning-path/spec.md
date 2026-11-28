@@ -77,3 +77,15 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **GIVEN** an eligible successful delayed review was recorded thirty days ago
 - **WHEN** evidence is assessed
 - **THEN** the system SHALL mark review due rather than implying retention has been freshly demonstrated.
+
+#### Scenario: related instrument practice
+- **GIVEN** unassisted, independently recorded practice on one instrument for a specific subject and task
+- **AND** no qualifying practice on another instrument for that same subject and task
+- **WHEN** the other instrument is suggested
+- **THEN** its reason MAY identify the related prior practice
+- **AND** its own proficiency SHALL remain unproven.
+
+#### Scenario: due review ranks first
+- **GIVEN** a due review and an otherwise eligible new activity
+- **WHEN** the recommendations are ordered
+- **THEN** the due review SHALL appear first and ties SHALL have a stable order.
