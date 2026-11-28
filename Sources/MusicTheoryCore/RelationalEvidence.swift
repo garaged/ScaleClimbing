@@ -93,7 +93,7 @@ public enum EvidenceAssessment {
         guard let subjectID = key.subjectID, !subjectID.isEmpty else { return .unproven }
         // Reject ambiguous identifiers altogether; choosing either conflicting value
         // would let event order change the result.
-        let groups = Dictionary(grouping: events.filter { !$0.id.isEmpty }, by: \.id)
+        let groups = Dictionary(grouping: events.filter { !$0.id.isEmpty && $0.occurredAt <= date }, by: \.id)
         let unique = groups.values.compactMap { group -> LearningEvidence? in
             guard let first = group.first, group.allSatisfy({ $0 == first }) else { return nil }
             return first

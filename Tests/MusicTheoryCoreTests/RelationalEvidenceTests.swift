@@ -126,3 +126,12 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
     #expect(EvidenceAssessment.evaluate([first, second, review], for: key,
               asOf: review.occurredAt.addingTimeInterval(30 * 86_400)) == .reviewDue)
 }
+
+@Test func futureConflictsDoNotChangeEarlierAssessment() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:c")
+    let current = testEvidence(id: "one", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let future = testEvidence(id: "one", key: key, kind: .practice, outcome: .failure, assisted: false,
+                              occurredAt: day.addingTimeInterval(86_400))
+    #expect(EvidenceAssessment.evaluate([current, future], for: key, asOf: day) == .practiced)
+}
