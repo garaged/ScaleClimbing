@@ -7,22 +7,65 @@ import ScaleClimbingProgress
 public final class LearningPathViewModel: ObservableObject {
     @Published public private(set) var progress: LearningProgress
     @Published public private(set) var storageUnavailable: Bool
+    @Published public private(set) var evidenceUnavailable = false
+    @Published public private(set) var relatedPractice: [EvidenceRecommendation] = []
 
     private let store: LearningProgressStore
+    private let evidenceStore: UserDefaultsEvidenceStore
     private let today: Date
 
     public init(
         store: LearningProgressStore = UserDefaultsLearningProgressStore(),
-        today: Date = Date()
+        today: Date = Date(),
+        evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore()
     ) {
         self.store = store
+        self.evidenceStore = evidenceStore
         self.today = today
         self.progress = store.load()
         self.storageUnavailable = store.storageUnavailable
+        reloadEvidence()
     }
 
     public var plan: [DailyPracticeItem] {
         DailyPracticePlan.make(progress: progress, on: today)
+    }
+
+    /// Recommend only note subjects that the destination activities can practice.
+    /// A related suggestion is not evidence of target-instrument proficiency.
+    public func reloadEvidence() {
+        do {
+            let events = try evidenceStore.load()
+            evidenceUnavailable = false
+            let prefix = "pitch-class:"
+            let values = Set(events.compactMap { event -> Int? in
+                guard event.key.concept == .notes, event.key.task == .identification,
+                      let subject = event.key.subjectID, subject.hasPrefix(prefix),
+                      let value = Int(subject.dropFirst(prefix.count)),
+                      (0...11).contains(value), subject == prefix + String(value) else { return nil }
+                return value
+            })
+            var candidates: [EvidenceCandidate] = []
+            let pianoNotes = Set([0, 2, 4, 5, 7, 9, 11])
+            for value in values.sorted() {
+                let subject = prefix + String(value)
+                if pianoNotes.contains(value) {
+                    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: subject)
+                    candidates.append(EvidenceCandidate(id: "piano-" + subject, routeID: "noteHunter", key: key))
+                }
+                let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: subject)
+                candidates.append(EvidenceCandidate(id: "guitar-" + subject, routeID: "fretboardFoundations", key: key))
+            }
+            let all = EvidenceRecommendations.make(candidates: candidates, events: events, asOf: today,
+                                                   limit: candidates.count)
+            relatedPractice = Array(all.filter {
+                if case .relatedPractice = $0.reason { return true }
+                return false
+            }.prefix(3))
+        } catch {
+            relatedPractice = []
+            evidenceUnavailable = true
+        }
     }
 
     public func markReviewed(_ skill: PracticeSkill) {

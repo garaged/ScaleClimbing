@@ -251,3 +251,8 @@
 "Mark reviewed records your own report; it does not measure mastery." = "Marcar como repasado registra tu propio reporte; no mide el dominio.";
 
 "This practice result could not be saved. Your exercise score is still available for this session." = "No se pudo guardar este resultado. La puntuación del ejercicio sigue disponible durante esta sesión.";
+
+"Saved practice evidence could not be read; related suggestions are unavailable." = "No se pudieron leer los resultados guardados; las sugerencias relacionadas no están disponibles.";
+"Connect your practice" = "Conecta tu práctica";
+"You practiced %@ on %@. Try it on %@." = "Practicaste %@ en %@. Inténtalo en %@.";
+"Use the activity’s next-round control to find the suggested note." = "Usa el control para pasar a la siguiente ronda y encontrar la nota sugerida.";

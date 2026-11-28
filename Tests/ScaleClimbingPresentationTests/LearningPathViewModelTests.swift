@@ -50,3 +50,39 @@ import Testing
     #expect(defaults.data(forKey: "progress") == original)
     #expect(vm.progress.records.isEmpty)
 }
+
+@MainActor
+@Test func learningPathSuggestsRelatedGuitarPracticeWithoutClaimingProficiency() throws {
+    let suite = "LearningPathEvidenceTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let evidenceStore = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    let origin = EvidenceOrigin(activityID: "note-hunter", modeID: "find-note",
+                                sessionID: "session", roundID: "round", attempt: 1)
+    let evidence = LearningEvidence(id: "one", key: key, kind: .practice, outcome: .success,
+                                    assisted: false, occurredAt: day, origin: origin)
+    try evidenceStore.append(evidence)
+    let vm = LearningPathViewModel(store: InMemoryLearningProgressStore(), today: day, evidenceStore: evidenceStore)
+    let suggestion = try #require(vm.relatedPractice.first)
+    #expect(suggestion.candidate.key.instrument == .guitar)
+    #expect(suggestion.candidate.routeID == "fretboardFoundations")
+    #expect(suggestion.state == .unproven)
+    #expect(suggestion.reason == .relatedPractice(.piano))
+}
+
+@MainActor
+@Test func unreadableEvidenceDoesNotHideLegacyProgressOrOverwriteData() {
+    let suite = "LearningPathEvidenceTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let bytes = Data("unreadable".utf8)
+    defaults.set(bytes, forKey: "evidence")
+    let evidenceStore = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let vm = LearningPathViewModel(store: InMemoryLearningProgressStore(), evidenceStore: evidenceStore)
+    #expect(vm.evidenceUnavailable)
+    #expect(!vm.storageUnavailable)
+    #expect(!vm.plan.isEmpty)
+    #expect(defaults.data(forKey: "evidence") == bytes)
+}

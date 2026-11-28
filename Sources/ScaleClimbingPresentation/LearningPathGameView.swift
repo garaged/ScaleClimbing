@@ -21,6 +21,18 @@ public struct LearningPathGameView: View {
                     Text("Saved learning progress cannot be read. Existing data has been preserved. Restart the app or seek support before changing progress.")
                         .accessibilityIdentifier("path.storageUnavailable")
                 } else {
+                    if viewModel.evidenceUnavailable {
+                        Text("Saved practice evidence could not be read; related suggestions are unavailable.")
+                            .font(.footnote)
+                            .accessibilityIdentifier("path.evidenceUnavailable")
+                    }
+                    if !viewModel.relatedPractice.isEmpty {
+                        Text("Connect your practice")
+                            .font(.headline)
+                        ForEach(viewModel.relatedPractice) { recommendation in
+                            relatedPracticeCard(recommendation)
+                        }
+                    }
                     Toggle(
                         "Simplified explanations",
                         isOn: Binding(
@@ -76,5 +88,29 @@ public struct LearningPathGameView: View {
             .padding(.vertical)
         }
         .navigationTitle("Learning Path")
+        .onAppear { viewModel.reloadEvidence() }
     }
+    @ViewBuilder
+    private func relatedPracticeCard(_ recommendation: EvidenceRecommendation) -> some View {
+        if case .relatedPractice(let source) = recommendation.reason,
+           let subject = recommendation.candidate.key.subjectID,
+           let value = Int(subject.dropFirst("pitch-class:".count)),
+           let pitch = PitchClass(rawValue: value),
+           let route = AppRoute(rawValue: recommendation.candidate.routeID) {
+            let sourceName = AppCopy.text(source == .piano ? "Piano" : "Guitar")
+            let targetName = AppCopy.text(recommendation.candidate.key.instrument == .piano ? "Piano" : "Guitar")
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(format: AppCopy.text("You practiced %@ on %@. Try it on %@."),
+                            pitch.sharpName, sourceName, targetName))
+                Text("Use the activity’s next-round control to find the suggested note.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                NavigationLink(String(format: AppCopy.text("Open %@"), route.title), value: route)
+                    .accessibilityIdentifier("path.related.\(recommendation.id)")
+            }
+            .padding()
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
 }
