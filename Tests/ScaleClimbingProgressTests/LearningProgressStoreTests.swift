@@ -25,3 +25,18 @@ import MusicTheoryCore
 
     #expect(store.load().record(for: .notation).level == 1)
 }
+
+@Test func unreadableLegacyProgressIsNotOverwrittenBySettingsChanges() {
+    let suite = "ScaleClimbingProgressTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let original = Data("not a supported progress payload".utf8)
+    defaults.set(original, forKey: "progress")
+    let store = UserDefaultsLearningProgressStore(defaults: defaults, key: "progress")
+
+    var fallback = store.load()
+    fallback.accessibility.simplifiedExplanations = true
+    store.save(fallback)
+
+    #expect(defaults.data(forKey: "progress") == original)
+}
