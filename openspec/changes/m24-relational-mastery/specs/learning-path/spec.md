@@ -28,7 +28,7 @@ The system SHALL maintain instrument-specific performance separately from theory
 
 ### Requirement: Retention requires a delayed successful review
 
-The system SHALL distinguish observed practice from retention and provisional demonstrated mastery. Any mastery rule SHALL require independent unassisted successes and successful review on a later day, and SHALL expose its reason and limits. Failure, exploration and self-report alone SHALL NOT confer mastery.
+The system SHALL distinguish observed practice from retention and provisional demonstrated mastery. Any mastery rule SHALL require independent unassisted successes and successful review on a later UTC day at least 24 hours after both qualifying practice events, and SHALL expose its reason and limits. Failure, exploration and self-report alone SHALL NOT confer mastery.
 
 #### Scenario: successes on one day
 - **GIVEN** repeated independent unassisted successes within one day

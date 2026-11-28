@@ -68,3 +68,12 @@ import Testing
     ]
     #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day.addingTimeInterval(172_800)) == .unproven)
 }
+
+@Test func midnightAloneDoesNotEstablishDelayedRetention() {
+    let beforeMidnight = Date(timeIntervalSince1970: 1_814_340)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano)
+    let first = LearningEvidence(id: "first", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: beforeMidnight)
+    let second = LearningEvidence(id: "second", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: beforeMidnight)
+    let review = LearningEvidence(id: "review", key: key, kind: .review, outcome: .success, assisted: false, occurredAt: beforeMidnight.addingTimeInterval(120))
+    #expect(EvidenceAssessment.evaluate([first, second, review], for: key, asOf: review.occurredAt) == .practiced)
+}

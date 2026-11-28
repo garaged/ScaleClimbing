@@ -87,7 +87,8 @@ public enum EvidenceAssessment {
         let hasDelayedReview = relevant.contains { review in
             guard review.kind == .review else { return false }
             return practice.filter {
-                calendar.startOfDay(for: $0.occurredAt) < calendar.startOfDay(for: review.occurredAt)
+                calendar.startOfDay(for: $0.occurredAt) < calendar.startOfDay(for: review.occurredAt) &&
+                    review.occurredAt.timeIntervalSince($0.occurredAt) >= 86_400
             }.count >= 2
         }
         return hasDelayedReview ? .retained : .practiced
