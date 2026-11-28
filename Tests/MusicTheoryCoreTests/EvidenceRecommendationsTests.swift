@@ -30,3 +30,23 @@ import Testing
     #expect(plan.allSatisfy { $0.reason == .tryActivity })
     #expect(EvidenceRecommendations.make(candidates: [later], events: [], asOf: now, limit: 0).isEmpty)
 }
+
+@Test func dueReviewPrecedesNewActivities() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    func observation(_ id: String, kind: EvidenceKind, date: Date) -> LearningEvidence {
+        LearningEvidence(id: id, key: key, kind: kind, outcome: .success, assisted: false, occurredAt: date,
+                         origin: EvidenceOrigin(activityID: "notes", modeID: "find", sessionID: "one", roundID: id, attempt: 1))
+    }
+    let reviewDate = day.addingTimeInterval(86_400)
+    let events = [observation("a", kind: .practice, date: day),
+                  observation("b", kind: .practice, date: day),
+                  observation("c", kind: .review, date: reviewDate)]
+    let due = EvidenceCandidate(id: "z-due", routeID: "noteHunter", key: key)
+    let newKey = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:2")
+    let fresh = EvidenceCandidate(id: "a-new", routeID: "noteHunter", key: newKey)
+    let plan = EvidenceRecommendations.make(candidates: [fresh, due], events: events,
+                                            asOf: reviewDate.addingTimeInterval(30 * 86_400))
+    #expect(plan.map(\.id) == ["z-due", "a-new"])
+    #expect(plan.first?.reason == .reviewDue)
+}
