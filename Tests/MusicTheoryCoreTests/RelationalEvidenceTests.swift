@@ -52,3 +52,19 @@ import Testing
     #expect(EvidenceAssessment.evaluate([success, failure], for: key, asOf: day) == .unproven)
     #expect(EvidenceAssessment.evaluate([failure, success], for: key, asOf: day) == .unproven)
 }
+
+@Test func failedReviewRequiresFreshEvidenceBeforeRetention() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar)
+    func event(_ id: String, _ kind: EvidenceKind, _ outcome: EvidenceOutcome, _ offset: TimeInterval) -> LearningEvidence {
+        LearningEvidence(id: id, key: key, kind: kind, outcome: outcome, assisted: false,
+                         occurredAt: day.addingTimeInterval(offset))
+    }
+    let events = [
+        event("one", .practice, .success, 0),
+        event("two", .practice, .success, 1),
+        event("review", .review, .success, 86_400),
+        event("failure", .review, .failure, 172_800)
+    ]
+    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day.addingTimeInterval(172_800)) == .unproven)
+}
