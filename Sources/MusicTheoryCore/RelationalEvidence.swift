@@ -17,11 +17,15 @@ public struct EvidenceKey: Codable, Hashable, Sendable {
     public let concept: EvidenceConcept
     public let task: EvidenceTask
     public let instrument: EvidenceInstrument
+    /// Stable, bounded subject identifier (for example, a specific pitch class).
+    public let subjectID: String?
 
-    public init(concept: EvidenceConcept, task: EvidenceTask, instrument: EvidenceInstrument) {
+    public init(concept: EvidenceConcept, task: EvidenceTask, instrument: EvidenceInstrument,
+                subjectID: String? = nil) {
         self.concept = concept
         self.task = task
         self.instrument = instrument
+        self.subjectID = subjectID
     }
 }
 
@@ -86,6 +90,7 @@ public enum EvidenceAssessment {
     }
 
     public static func evaluate(_ events: [LearningEvidence], for key: EvidenceKey, asOf date: Date) -> EvidenceState {
+        guard let subjectID = key.subjectID, !subjectID.isEmpty else { return .unproven }
         // Reject ambiguous identifiers altogether; choosing either conflicting value
         // would let event order change the result.
         let groups = Dictionary(grouping: events.filter { !$0.id.isEmpty }, by: \.id)

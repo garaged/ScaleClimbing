@@ -10,7 +10,8 @@ public struct ScoredRoundCapture: Equatable, Sendable {
     private var hasRecorded = false
 
     public init?(key: EvidenceKey, origin: EvidenceOrigin, eventID: String, kind: EvidenceKind) {
-        guard !eventID.isEmpty, !origin.activityID.isEmpty, !origin.modeID.isEmpty,
+        guard let subjectID = key.subjectID, !subjectID.isEmpty,
+              !eventID.isEmpty, !origin.activityID.isEmpty, !origin.modeID.isEmpty,
               !origin.sessionID.isEmpty, !origin.roundID.isEmpty, origin.attempt == 1,
               kind == .practice || kind == .review else { return nil }
         self.key = key

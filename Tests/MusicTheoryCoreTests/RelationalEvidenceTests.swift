@@ -11,8 +11,8 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func relationalEvidenceDoesNotTransferInstrumentProficiency() {
     let day = Date(timeIntervalSince1970: 1_728_000)
-    let piano = EvidenceKey(concept: .chords, task: .construction, instrument: .piano)
-    let guitar = EvidenceKey(concept: .chords, task: .construction, instrument: .guitar)
+    let piano = EvidenceKey(concept: .chords, task: .construction, instrument: .piano, subjectID: "test-subject")
+    let guitar = EvidenceKey(concept: .chords, task: .construction, instrument: .guitar, subjectID: "test-subject")
     let events = [
         testEvidence(id: "one", key: piano, kind: .practice, outcome: .success, assisted: false, occurredAt: day),
         testEvidence(id: "two", key: piano, kind: .review, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
@@ -22,7 +22,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func retentionNeedsIndependentUnassistedSuccessAndDelayedReview() {
     let day = Date(timeIntervalSince1970: 1_728_000)
-    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "test-subject")
     let first = testEvidence(id: "one", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
     let second = testEvidence(id: "two", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
     let review = testEvidence(id: "three", key: key, kind: .review, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
@@ -32,7 +32,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func assistedFailureExplorationAndFutureCannotEstablishPractice() {
     let day = Date(timeIntervalSince1970: 1_728_000)
-    let key = EvidenceKey(concept: .intervals, task: .identification, instrument: .theory)
+    let key = EvidenceKey(concept: .intervals, task: .identification, instrument: .theory, subjectID: "test-subject")
     let events = [
         testEvidence(id: "a", key: key, kind: .practice, outcome: .success, assisted: true, occurredAt: day),
         testEvidence(id: "b", key: key, kind: .practice, outcome: .failure, assisted: false, occurredAt: day),
@@ -44,7 +44,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func delayedReviewMustFollowBothPracticeEvents() {
     let day = Date(timeIntervalSince1970: 1_728_000)
-    let key = EvidenceKey(concept: .notes, task: .navigation, instrument: .guitar)
+    let key = EvidenceKey(concept: .notes, task: .navigation, instrument: .guitar, subjectID: "test-subject")
     let first = testEvidence(id: "first", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
     let review = testEvidence(id: "review", key: key, kind: .review, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
     let later = testEvidence(id: "later", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(172_800))
@@ -53,7 +53,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func conflictingDuplicateIdsDoNotDependOnInputOrder() {
     let day = Date(timeIntervalSince1970: 1_728_000)
-    let key = EvidenceKey(concept: .chords, task: .construction, instrument: .piano)
+    let key = EvidenceKey(concept: .chords, task: .construction, instrument: .piano, subjectID: "test-subject")
     let success = testEvidence(id: "same", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
     let failure = testEvidence(id: "same", key: key, kind: .practice, outcome: .failure, assisted: false, occurredAt: day)
     #expect(EvidenceAssessment.evaluate([success, failure], for: key, asOf: day) == .unproven)
@@ -62,7 +62,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func failedReviewRequiresFreshEvidenceBeforeRetention() {
     let day = Date(timeIntervalSince1970: 1_728_000)
-    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "test-subject")
     func event(_ id: String, _ kind: EvidenceKind, _ outcome: EvidenceOutcome, _ offset: TimeInterval) -> LearningEvidence {
         testEvidence(id: id, key: key, kind: kind, outcome: outcome, assisted: false,
                          occurredAt: day.addingTimeInterval(offset))
@@ -78,7 +78,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func midnightAloneDoesNotEstablishDelayedRetention() {
     let beforeMidnight = Date(timeIntervalSince1970: 1_814_340)
-    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "test-subject")
     let first = testEvidence(id: "first", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: beforeMidnight)
     let second = testEvidence(id: "second", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: beforeMidnight)
     let review = testEvidence(id: "review", key: key, kind: .review, outcome: .success, assisted: false, occurredAt: beforeMidnight.addingTimeInterval(120))
@@ -87,7 +87,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
 
 @Test func retriesAndAmbiguousDuplicateRoundsCannotEstablishIndependentPractice() {
     let day = Date(timeIntervalSince1970: 1_728_000)
-    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "test-subject")
     func observation(_ id: String, round: String, attempt: Int) -> LearningEvidence {
         LearningEvidence(id: id, key: key, kind: .practice, outcome: .success, assisted: false,
                          occurredAt: day, origin: EvidenceOrigin(activityID: "notes", modeID: "find",
@@ -100,4 +100,16 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
     let unknownOrigin = LearningEvidence(id: "old", key: key, kind: .practice, outcome: .success,
                                          assisted: false, occurredAt: day)
     #expect(EvidenceAssessment.evaluate([unknownOrigin], for: key, asOf: day) == .unproven)
+}
+
+@Test func practiceOnOneSubjectDoesNotProveAnotherSubject() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let c = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:c")
+    let d = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:d")
+    let event = testEvidence(id: "one", key: c, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    #expect(EvidenceAssessment.evaluate([event], for: c, asOf: day) == .practiced)
+    #expect(EvidenceAssessment.evaluate([event], for: d, asOf: day) == .unproven)
+    let broad = EvidenceKey(concept: .notes, task: .identification, instrument: .piano)
+    let broadEvent = testEvidence(id: "two", key: broad, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    #expect(EvidenceAssessment.evaluate([broadEvent], for: broad, asOf: day) == .unproven)
 }

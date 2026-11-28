@@ -6,7 +6,7 @@ import MusicTheoryCore
 private func sampleEvidence(_ id: String, success: Bool = true) -> LearningEvidence {
     LearningEvidence(
         id: id,
-        key: EvidenceKey(concept: .notes, task: .identification, instrument: .guitar),
+        key: EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "test-subject"),
         kind: .practice, outcome: success ? .success : .failure, assisted: false,
         occurredAt: Date(timeIntervalSince1970: 1_728_000)
     )
