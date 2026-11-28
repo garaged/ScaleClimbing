@@ -89,3 +89,9 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **GIVEN** a due review and an otherwise eligible new activity
 - **WHEN** the recommendations are ordered
 - **THEN** the due review SHALL appear first and ties SHALL have a stable order.
+
+#### Scenario: assisted success and exploration
+- **GIVEN** an exploratory event or a successful assisted practice event for a specific subject
+- **WHEN** evidence is assessed
+- **THEN** the system SHALL distinguish exploration from assisted practice
+- **AND** SHALL NOT treat either alone as unassisted practice, retention, or cross-instrument proficiency.

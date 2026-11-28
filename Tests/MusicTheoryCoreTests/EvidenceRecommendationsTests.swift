@@ -50,3 +50,16 @@ import Testing
     #expect(plan.map(\.id) == ["z-due", "a-new"])
     #expect(plan.first?.reason == .reviewDue)
 }
+
+@Test func assistedPracticeAloneDoesNotSuggestCrossInstrumentTransfer() {
+    let now = Date(timeIntervalSince1970: 1_728_000)
+    let piano = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    let guitar = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "pitch-class:0")
+    let origin = EvidenceOrigin(activityID: "notes", modeID: "find", sessionID: "one", roundID: "one", attempt: 1)
+    let assisted = LearningEvidence(id: "one", key: piano, kind: .practice, outcome: .success,
+                                    assisted: true, occurredAt: now, origin: origin)
+    let candidate = EvidenceCandidate(id: "guitar", routeID: "fretboardFoundations", key: guitar)
+    let plan = EvidenceRecommendations.make(candidates: [candidate], events: [assisted], asOf: now)
+    #expect(plan.first?.state == .unproven)
+    #expect(plan.first?.reason == .tryActivity)
+}

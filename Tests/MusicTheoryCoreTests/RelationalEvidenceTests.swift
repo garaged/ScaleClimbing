@@ -39,7 +39,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
         testEvidence(id: "c", key: key, kind: .exploration, outcome: .success, assisted: false, occurredAt: day),
         testEvidence(id: "d", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
     ]
-    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day) == .unproven)
+    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day) == .explored)
 }
 
 @Test func delayedReviewMustFollowBothPracticeEvents() {
@@ -134,4 +134,13 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
     let future = testEvidence(id: "one", key: key, kind: .practice, outcome: .failure, assisted: false,
                               occurredAt: day.addingTimeInterval(86_400))
     #expect(EvidenceAssessment.evaluate([current, future], for: key, asOf: day) == .practiced)
+}
+
+@Test func assistedSuccessIsDistinctFromUnassistedPractice() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    let assisted = testEvidence(id: "a", key: key, kind: .practice, outcome: .success, assisted: true, occurredAt: day)
+    let exploration = testEvidence(id: "b", key: key, kind: .exploration, outcome: .success, assisted: false, occurredAt: day)
+    #expect(EvidenceAssessment.evaluate([exploration], for: key, asOf: day) == .explored)
+    #expect(EvidenceAssessment.evaluate([assisted], for: key, asOf: day) == .assistedPractice)
 }

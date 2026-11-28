@@ -39,11 +39,11 @@ public enum EvidenceRecommendations {
             switch state {
             case .reviewDue:
                 reason = .reviewDue
-            case .practiced:
+            case .practiced, .assistedPractice:
                 reason = .continuePractice
             case .retained:
                 reason = .recentlyReviewed
-            case .unproven:
+            case .explored, .unproven:
                 if let other = relatedInstrument(for: candidate.key, events: events, asOf: date) {
                     reason = .relatedPractice(other)
                 } else {
@@ -64,8 +64,9 @@ public enum EvidenceRecommendations {
         guard key.instrument != .theory, let subject = key.subjectID, !subject.isEmpty else { return nil }
         for other in [EvidenceInstrument.piano, .guitar] where other != key.instrument {
             let related = EvidenceKey(concept: key.concept, task: key.task, instrument: other, subjectID: subject)
-            if EvidenceAssessment.evaluate(events, for: related, asOf: date) != .unproven {
-                return other
+            switch EvidenceAssessment.evaluate(events, for: related, asOf: date) {
+            case .practiced, .retained, .reviewDue: return other
+            case .unproven, .explored, .assistedPractice: continue
             }
         }
         return nil

@@ -77,7 +77,7 @@ public struct LearningEvidence: Codable, Hashable, Sendable {
 }
 
 public enum EvidenceState: String, Codable, Hashable, Sendable {
-    case unproven, practiced, retained, reviewDue
+    case unproven, explored, assistedPractice, practiced, retained, reviewDue
 }
 
 /// Preliminary deterministic classification. These thresholds are product heuristics,
@@ -122,7 +122,18 @@ public enum EvidenceAssessment {
                 (lastFailure == nil || $0.occurredAt > lastFailure!)
         }
         let practice = relevant.filter { $0.kind == .practice }
-        guard !practice.isEmpty else { return .unproven }
+        guard !practice.isEmpty else {
+            let assisted = independent.contains {
+                $0.key == key && $0.kind == .practice && $0.occurredAt <= date &&
+                    $0.assisted && $0.outcome == .success &&
+                    (lastFailure == nil || $0.occurredAt > lastFailure!)
+            }
+            if assisted { return .assistedPractice }
+            let explored = independent.contains {
+                $0.key == key && $0.kind == .exploration && $0.occurredAt <= date
+            }
+            return explored ? .explored : .unproven
+        }
 
         // A UTC calendar day keeps evaluation independent of device locale/time zone.
         var calendar = Calendar(identifier: .gregorian)
