@@ -25,6 +25,24 @@ public final class UserDefaultsLearningProgressStore: LearningProgressStore {
         return progress
     }
 
+    private func hasKnownRecordFields(_ value: Any?) -> Bool {
+        func isKnownRecord(_ value: Any) -> Bool {
+            guard let record = value as? [String: Any] else { return false }
+            return Set(record.keys) == Set(["level", "nextReviewDate"])
+        }
+        // Codable may represent non-String dictionary keys as alternating entries.
+        if let entries = value as? [Any] {
+            guard entries.count.isMultiple(of: 2) else { return false }
+            return stride(from: 0, to: entries.count, by: 2).allSatisfy {
+                entries[$0] is String && isKnownRecord(entries[$0 + 1])
+            }
+        }
+        if let entries = value as? [String: Any] {
+            return entries.values.allSatisfy(isKnownRecord)
+        }
+        return false
+    }
+
     public func save(_ progress: LearningProgress) {
         // Never replace data that this version cannot faithfully read. This also
         // protects payloads written by newer versions with additional top-level keys.
@@ -32,6 +50,9 @@ public final class UserDefaultsLearningProgressStore: LearningProgressStore {
             guard let data = existing as? Data,
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   Set(json.keys) == Set(["records", "accessibility"]),
+                  let accessibility = json["accessibility"] as? [String: Any],
+                  Set(accessibility.keys) == Set(["simplifiedExplanations", "largeControls"]),
+                  hasKnownRecordFields(json["records"]),
                   (try? decoder.decode(LearningProgress.self, from: data)) != nil
             else { return }
         }
