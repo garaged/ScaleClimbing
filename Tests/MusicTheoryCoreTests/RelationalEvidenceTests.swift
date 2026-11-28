@@ -1,0 +1,36 @@
+import Foundation
+import Testing
+@testable import MusicTheoryCore
+
+@Test func relationalEvidenceDoesNotTransferInstrumentProficiency() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let piano = EvidenceKey(concept: .chords, task: .construction, instrument: .piano)
+    let guitar = EvidenceKey(concept: .chords, task: .construction, instrument: .guitar)
+    let events = [
+        LearningEvidence(id: "one", key: piano, kind: .practice, outcome: .success, assisted: false, occurredAt: day),
+        LearningEvidence(id: "two", key: piano, kind: .review, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
+    ]
+    #expect(EvidenceAssessment.evaluate(events, for: guitar, asOf: day.addingTimeInterval(172_800)) == .unproven)
+}
+
+@Test func retentionNeedsIndependentUnassistedSuccessAndDelayedReview() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar)
+    let first = LearningEvidence(id: "one", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let second = LearningEvidence(id: "two", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let review = LearningEvidence(id: "three", key: key, kind: .review, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
+    #expect(EvidenceAssessment.evaluate([first, second, first], for: key, asOf: day) == .practiced)
+    #expect(EvidenceAssessment.evaluate([first, second, review], for: key, asOf: day.addingTimeInterval(86_400)) == .retained)
+}
+
+@Test func assistedFailureExplorationAndFutureCannotEstablishPractice() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .intervals, task: .identification, instrument: .theory)
+    let events = [
+        LearningEvidence(id: "a", key: key, kind: .practice, outcome: .success, assisted: true, occurredAt: day),
+        LearningEvidence(id: "b", key: key, kind: .practice, outcome: .failure, assisted: false, occurredAt: day),
+        LearningEvidence(id: "c", key: key, kind: .exploration, outcome: .success, assisted: false, occurredAt: day),
+        LearningEvidence(id: "d", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
+    ]
+    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day) == .unproven)
+}
