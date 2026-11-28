@@ -113,3 +113,16 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
     let broadEvent = testEvidence(id: "two", key: broad, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
     #expect(EvidenceAssessment.evaluate([broadEvent], for: broad, asOf: day) == .unproven)
 }
+
+@Test func oldRetentionPromptsReviewAtThirtyDays() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "pitch-class:c")
+    let first = testEvidence(id: "a", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let second = testEvidence(id: "b", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let review = testEvidence(id: "c", key: key, kind: .review, outcome: .success, assisted: false,
+                              occurredAt: day.addingTimeInterval(86_400))
+    #expect(EvidenceAssessment.evaluate([first, second, review], for: key,
+              asOf: review.occurredAt.addingTimeInterval(30 * 86_400 - 1)) == .retained)
+    #expect(EvidenceAssessment.evaluate([first, second, review], for: key,
+              asOf: review.occurredAt.addingTimeInterval(30 * 86_400)) == .reviewDue)
+}

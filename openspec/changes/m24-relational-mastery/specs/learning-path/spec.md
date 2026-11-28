@@ -72,3 +72,8 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **GIVEN** VoiceOver or large text is enabled
 - **WHEN** a learner navigates a recommendation
 - **THEN** its activity and reason SHALL remain accessible without relying solely on color.
+
+#### Scenario: older review suggests another review
+- **GIVEN** an eligible successful delayed review was recorded thirty days ago
+- **WHEN** evidence is assessed
+- **THEN** the system SHALL mark review due rather than implying retention has been freshly demonstrated.

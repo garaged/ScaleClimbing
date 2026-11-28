@@ -77,7 +77,7 @@ public struct LearningEvidence: Codable, Hashable, Sendable {
 }
 
 public enum EvidenceState: String, Codable, Hashable, Sendable {
-    case unproven, practiced, retained
+    case unproven, practiced, retained, reviewDue
 }
 
 /// Preliminary deterministic classification. These thresholds are product heuristics,
@@ -127,13 +127,15 @@ public enum EvidenceAssessment {
         // A UTC calendar day keeps evaluation independent of device locale/time zone.
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let hasDelayedReview = relevant.contains { review in
+        let qualifyingReviews = relevant.filter { review in
             guard review.kind == .review else { return false }
             return practice.filter {
                 calendar.startOfDay(for: $0.occurredAt) < calendar.startOfDay(for: review.occurredAt) &&
                     review.occurredAt.timeIntervalSince($0.occurredAt) >= 86_400
             }.count >= 2
         }
-        return hasDelayedReview ? .retained : .practiced
+        guard let latestReview = qualifyingReviews.map(\.occurredAt).max() else { return .practiced }
+        // Scheduling heuristic, not a scientific prediction or a mastery percentage.
+        return date.timeIntervalSince(latestReview) >= 30 * 86_400 ? .reviewDue : .retained
     }
 }
