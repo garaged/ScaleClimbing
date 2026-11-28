@@ -39,7 +39,10 @@ public enum EvidenceRecommendations {
             switch state {
             case .reviewDue:
                 reason = .reviewDue
-            case .practiced, .assistedPractice:
+            case .practiced:
+                reason = EvidenceAssessment.reviewEligible(events, for: candidate.key, asOf: date)
+                    ? .reviewDue : .continuePractice
+            case .assistedPractice:
                 reason = .continuePractice
             case .retained:
                 reason = .recentlyReviewed

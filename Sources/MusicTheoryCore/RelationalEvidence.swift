@@ -91,25 +91,7 @@ public enum EvidenceAssessment {
 
     public static func evaluate(_ events: [LearningEvidence], for key: EvidenceKey, asOf date: Date) -> EvidenceState {
         guard let subjectID = key.subjectID, !subjectID.isEmpty else { return .unproven }
-        // Reject ambiguous identifiers altogether; choosing either conflicting value
-        // would let event order change the result.
-        let groups = Dictionary(grouping: events.filter { !$0.id.isEmpty && $0.occurredAt <= date }, by: \.id)
-        let unique = groups.values.compactMap { group -> LearningEvidence? in
-            guard let first = group.first, group.allSatisfy({ $0 == first }) else { return nil }
-            return first
-        }
-        // Observations lacking provenance or representing retries cannot establish
-        // independent performance. Ambiguous duplicate round records are discarded.
-        let qualified = unique.filter { event in
-            guard let origin = event.origin else { return false }
-            return !origin.activityID.isEmpty && !origin.modeID.isEmpty &&
-                !origin.sessionID.isEmpty && !origin.roundID.isEmpty && origin.attempt == 1
-        }
-        let rounds = Dictionary(grouping: qualified) { event in
-            let origin = event.origin!
-            return RoundIdentity(activityID: origin.activityID, sessionID: origin.sessionID, roundID: origin.roundID)
-        }
-        let independent = rounds.values.compactMap { $0.count == 1 ? $0.first : nil }
+        let (qualified, independent) = qualifiedEvents(events, asOf: date)
         let observations = qualified.filter {
             $0.key == key && $0.occurredAt <= date && ($0.kind == .practice || $0.kind == .review)
         }
@@ -149,4 +131,46 @@ public enum EvidenceAssessment {
         // Scheduling heuristic, not a scientific prediction or a mastery percentage.
         return date.timeIntervalSince(latestReview) >= 30 * 86_400 ? .reviewDue : .retained
     }
+    /// Review is offered only after two independent unassisted successes have
+    /// aged at least a day, or when a previously retained subject is due again.
+    public static func reviewEligible(_ events: [LearningEvidence], for key: EvidenceKey, asOf date: Date) -> Bool {
+        let state = evaluate(events, for: key, asOf: date)
+        if state == .reviewDue { return true }
+        guard state == .practiced else { return false }
+        let (qualified, independent) = qualifiedEvents(events, asOf: date)
+        let failures = qualified.filter {
+            $0.key == key && ($0.kind == .practice || $0.kind == .review) && $0.outcome == .failure
+        }
+        let lastFailure = failures.map(\.occurredAt).max()
+        let successes = independent.filter {
+            $0.key == key && $0.kind == .practice && $0.outcome == .success && !$0.assisted &&
+                (lastFailure == nil || $0.occurredAt > lastFailure!)
+        }.map(\.occurredAt).sorted()
+        return successes.count >= 2 && date.timeIntervalSince(successes[1]) >= 86_400
+    }
+
+    private static func qualifiedEvents(_ events: [LearningEvidence], asOf date: Date)
+        -> (qualified: [LearningEvidence], independent: [LearningEvidence]) {
+        // Reject ambiguous identifiers altogether; choosing either conflicting value
+        // would let event order change the result.
+        let groups = Dictionary(grouping: events.filter { !$0.id.isEmpty && $0.occurredAt <= date }, by: \.id)
+        let unique = groups.values.compactMap { group -> LearningEvidence? in
+            guard let first = group.first, group.allSatisfy({ $0 == first }) else { return nil }
+            return first
+        }
+        // Observations lacking provenance or representing retries cannot establish
+        // independent performance. Ambiguous duplicate round records are discarded.
+        let qualified = unique.filter { event in
+            guard let origin = event.origin else { return false }
+            return !origin.activityID.isEmpty && !origin.modeID.isEmpty &&
+                !origin.sessionID.isEmpty && !origin.roundID.isEmpty && origin.attempt == 1
+        }
+        let rounds = Dictionary(grouping: qualified) { event in
+            let origin = event.origin!
+            return RoundIdentity(activityID: origin.activityID, sessionID: origin.sessionID, roundID: origin.roundID)
+        }
+        let independent = rounds.values.compactMap { $0.count == 1 ? $0.first : nil }
+        return (qualified, independent)
+    }
+
 }

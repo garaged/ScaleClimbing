@@ -144,3 +144,16 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
     #expect(EvidenceAssessment.evaluate([exploration], for: key, asOf: day) == .explored)
     #expect(EvidenceAssessment.evaluate([assisted], for: key, asOf: day) == .assistedPractice)
 }
+
+@Test func firstReviewRequiresTwoIndependentSuccessesAtLeastADayEarlier() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    let one = testEvidence(id: "a", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    let two = testEvidence(id: "b", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day)
+    #expect(!EvidenceAssessment.reviewEligible([one], for: key, asOf: day.addingTimeInterval(172_800)))
+    #expect(!EvidenceAssessment.reviewEligible([one, two], for: key, asOf: day.addingTimeInterval(86_399)))
+    #expect(EvidenceAssessment.reviewEligible([one, two], for: key, asOf: day.addingTimeInterval(86_400)))
+    let failure = testEvidence(id: "failure", key: key, kind: .practice, outcome: .failure, assisted: false,
+                               occurredAt: day.addingTimeInterval(86_400))
+    #expect(!EvidenceAssessment.reviewEligible([one, two, failure], for: key, asOf: day.addingTimeInterval(172_800)))
+}

@@ -63,3 +63,17 @@ import Testing
     #expect(plan.first?.state == .unproven)
     #expect(plan.first?.reason == .tryActivity)
 }
+
+@Test func firstEligibleDelayedReviewIsRecommended() {
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    func practice(_ id: String) -> LearningEvidence {
+        LearningEvidence(id: id, key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day,
+                         origin: EvidenceOrigin(activityID: "notes", modeID: "find", sessionID: "one", roundID: id, attempt: 1))
+    }
+    let candidate = EvidenceCandidate(id: "notes", routeID: "noteHunter", key: key)
+    let plan = EvidenceRecommendations.make(candidates: [candidate], events: [practice("a"), practice("b")],
+                                            asOf: day.addingTimeInterval(86_400))
+    #expect(plan.first?.state == .practiced)
+    #expect(plan.first?.reason == .reviewDue)
+}

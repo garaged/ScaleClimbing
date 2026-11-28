@@ -95,3 +95,9 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** evidence is assessed
 - **THEN** the system SHALL distinguish exploration from assisted practice
 - **AND** SHALL NOT treat either alone as unassisted practice, retention, or cross-instrument proficiency.
+
+#### Scenario: first delayed review becomes eligible
+- **GIVEN** two independent unassisted successes for the same subject, task and instrument
+- **WHEN** at least 24 hours have elapsed since the second success
+- **THEN** a scored review MAY be recommended
+- **AND** retention SHALL remain undemonstrated until a qualifying review succeeds.
