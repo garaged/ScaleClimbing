@@ -26,6 +26,15 @@ public final class UserDefaultsLearningProgressStore: LearningProgressStore {
     }
 
     public func save(_ progress: LearningProgress) {
+        // Never replace data that this version cannot faithfully read. This also
+        // protects payloads written by newer versions with additional top-level keys.
+        if let existing = defaults.object(forKey: key) {
+            guard let data = existing as? Data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  Set(json.keys) == Set(["records", "accessibility"]),
+                  (try? decoder.decode(LearningProgress.self, from: data)) != nil
+            else { return }
+        }
         guard let data = try? encoder.encode(progress) else { return }
         defaults.set(data, forKey: key)
     }
