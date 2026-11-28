@@ -40,3 +40,19 @@ import MusicTheoryCore
 
     #expect(defaults.data(forKey: "progress") == original)
 }
+
+@Test func legacyProgressWithUnknownNestedFieldsIsNotOverwritten() throws {
+    let suite = "ScaleClimbingProgressTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let valid = try JSONEncoder().encode(LearningProgress().recordingReview(for: .notes, on: Date()))
+    var json = try #require(JSONSerialization.jsonObject(with: valid) as? [String: Any])
+    var settings = try #require(json["accessibility"] as? [String: Any])
+    settings["futurePreference"] = true
+    json["accessibility"] = settings
+    let original = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
+    defaults.set(original, forKey: "progress")
+    let store = UserDefaultsLearningProgressStore(defaults: defaults, key: "progress")
+    store.save(store.load())
+    #expect(defaults.data(forKey: "progress") == original)
+}
