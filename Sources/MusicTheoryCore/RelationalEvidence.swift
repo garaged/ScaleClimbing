@@ -68,8 +68,15 @@ public enum EvidenceAssessment {
             guard let first = group.first, group.allSatisfy({ $0 == first }) else { return nil }
             return first
         }
-        let relevant = unique.filter {
-            $0.key == key && $0.occurredAt <= date && !$0.assisted && $0.outcome == .success
+        let observations = unique.filter {
+            $0.key == key && $0.occurredAt <= date && ($0.kind == .practice || $0.kind == .review)
+        }
+        // A later failure invalidates previous success evidence. At equal timestamps,
+        // failure wins so ordering cannot grant retained status.
+        let lastFailure = observations.filter { $0.outcome == .failure }.map(\.occurredAt).max()
+        let relevant = observations.filter {
+            !$0.assisted && $0.outcome == .success &&
+                (lastFailure == nil || $0.occurredAt > lastFailure!)
         }
         let practice = relevant.filter { $0.kind == .practice }
         guard !practice.isEmpty else { return .unproven }
