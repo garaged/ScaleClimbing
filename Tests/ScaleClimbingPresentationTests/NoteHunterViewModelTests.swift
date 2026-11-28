@@ -87,3 +87,13 @@ import Testing
     #expect(next.origin?.roundID != first.origin?.roundID)
     #expect(try store.load() == [first, next])
 }
+
+@MainActor
+@Test func noteHunterResetStartsANewScopedEvidenceRound() throws {
+    let vm = NoteHunterViewModel(target: .c)
+    let first = try #require(vm.submit(PianoKeyModel(pitch: Pitch(.c, octave: 4))))
+    vm.reset(target: .g)
+    let afterReset = try #require(vm.submit(PianoKeyModel(pitch: Pitch(.g, octave: 4))))
+    #expect(afterReset.key.subjectID == "pitch-class:7")
+    #expect(afterReset.origin?.roundID != first.origin?.roundID)
+}

@@ -80,11 +80,13 @@ public final class NoteHunterViewModel: ObservableObject {
     public func reset(target: PitchClass) {
         targetIndex = targetSequence.firstIndex(of: target) ?? 0
         prompt = ExerciseFactory.noteHunter(target: targetSequence[targetIndex])
+        evidenceCapture = Self.makeCapture(sessionID: evidenceSessionID, target: targetSequence[targetIndex])
         selectedPitchClass = nil
         lastEvaluation = nil
         correctCount = 0
         attemptCount = 0
     }
+
     private static func makeCapture(sessionID: String, target: PitchClass) -> ScoredRoundCapture {
         let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano,
                               subjectID: "pitch-class:\(target.rawValue)")
@@ -93,5 +95,4 @@ public final class NoteHunterViewModel: ObservableObject {
         // All identifiers are generated nonempty and this is a scored practice.
         return ScoredRoundCapture(key: key, origin: origin, eventID: UUID().uuidString, kind: .practice)!
     }
-
 }
