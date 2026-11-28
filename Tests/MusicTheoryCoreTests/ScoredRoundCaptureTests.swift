@@ -1,0 +1,28 @@
+import Foundation
+import Testing
+@testable import MusicTheoryCore
+
+@Test func aScoredRoundCapturesOnlyItsFirstCommittedAttempt() throws {
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano)
+    let origin = EvidenceOrigin(activityID: "note-hunter", modeID: "find",
+                                sessionID: "session-1", roundID: "round-1", attempt: 1)
+    var capture = try #require(ScoredRoundCapture(key: key, origin: origin, eventID: "event-1", kind: .practice))
+    let now = Date(timeIntervalSince1970: 1_000)
+    let first = try #require(capture.record(outcome: .failure, assisted: true, at: now))
+    #expect(first.key == key)
+    #expect(first.origin == origin)
+    #expect(first.outcome == .failure)
+    #expect(first.assisted)
+    #expect(capture.record(outcome: .success, assisted: false, at: now) == nil)
+}
+
+@Test func aRoundCaptureRequiresValidScoredContext() {
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar)
+    let valid = EvidenceOrigin(activityID: "guitar", modeID: "find",
+                               sessionID: "session", roundID: "round", attempt: 1)
+    let retry = EvidenceOrigin(activityID: "guitar", modeID: "find",
+                               sessionID: "session", roundID: "round", attempt: 2)
+    #expect(ScoredRoundCapture(key: key, origin: valid, eventID: "", kind: .practice) == nil)
+    #expect(ScoredRoundCapture(key: key, origin: retry, eventID: "event", kind: .practice) == nil)
+    #expect(ScoredRoundCapture(key: key, origin: valid, eventID: "event", kind: .exploration) == nil)
+}
