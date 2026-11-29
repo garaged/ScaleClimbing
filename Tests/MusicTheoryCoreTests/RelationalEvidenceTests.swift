@@ -36,7 +36,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
     let events = [
         testEvidence(id: "a", key: key, kind: .practice, outcome: .success, assisted: true, occurredAt: day),
         testEvidence(id: "b", key: key, kind: .practice, outcome: .failure, assisted: false, occurredAt: day),
-        testEvidence(id: "c", key: key, kind: .exploration, outcome: .success, assisted: false, occurredAt: day),
+        testEvidence(id: "c", key: key, kind: .exploration, outcome: .unscored, assisted: false, occurredAt: day),
         testEvidence(id: "d", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
     ]
     #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day) == .needsPractice)
@@ -140,7 +140,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
     let day = Date(timeIntervalSince1970: 1_728_000)
     let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
     let assisted = testEvidence(id: "a", key: key, kind: .practice, outcome: .success, assisted: true, occurredAt: day)
-    let exploration = testEvidence(id: "b", key: key, kind: .exploration, outcome: .success, assisted: false, occurredAt: day)
+    let exploration = testEvidence(id: "b", key: key, kind: .exploration, outcome: .unscored, assisted: false, occurredAt: day)
     #expect(EvidenceAssessment.evaluate([exploration], for: key, asOf: day) == .explored)
     #expect(EvidenceAssessment.evaluate([assisted], for: key, asOf: day) == .assistedPractice)
 }

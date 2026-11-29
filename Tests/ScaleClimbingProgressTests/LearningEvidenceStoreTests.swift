@@ -113,3 +113,15 @@ private func sampleEvidence(_ id: String, success: Bool = true) -> LearningEvide
     #expect(throws: EvidenceStoreError.unreadableData) { try store.append(sampleEvidence("two")) }
     #expect(defaults.data(forKey: "evidence") == original)
 }
+
+@Test func evidenceStoreRejectsScoredExplorationAndUnscoredPractice() throws {
+    let suite = "EvidenceStoreTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let key = EvidenceKey(concept: .notes, task: .exploration, instrument: .theory, subjectID: "pitch-class:0")
+    let invalid = LearningEvidence(id: "one", key: key, kind: .exploration, outcome: .success,
+                                   assisted: false, occurredAt: Date())
+    #expect(throws: EvidenceStoreError.invalidOutcome) { try store.append(invalid) }
+    #expect(try store.load().isEmpty)
+}

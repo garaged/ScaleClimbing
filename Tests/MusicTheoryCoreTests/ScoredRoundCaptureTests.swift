@@ -28,3 +28,13 @@ import Testing
     #expect(ScoredRoundCapture(key: key, origin: retry, eventID: "event", kind: .practice) == nil)
     #expect(ScoredRoundCapture(key: key, origin: valid, eventID: "event", kind: .exploration) == nil)
 }
+
+@Test func unscoredOutcomeCannotConsumeAScoredRound() throws {
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    let origin = EvidenceOrigin(activityID: "notes", modeID: "find", sessionID: "session", roundID: "round", attempt: 1)
+    var capture = try #require(ScoredRoundCapture(key: key, origin: origin, eventID: "one", kind: .practice))
+    let invalid = capture.record(outcome: .unscored, assisted: false, at: Date())
+    #expect(invalid == nil)
+    let valid = capture.record(outcome: .success, assisted: false, at: Date())
+    #expect(valid?.outcome == .success)
+}

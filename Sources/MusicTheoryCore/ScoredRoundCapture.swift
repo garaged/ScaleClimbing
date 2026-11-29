@@ -21,7 +21,7 @@ public struct ScoredRoundCapture: Equatable, Sendable {
     }
 
     public mutating func record(outcome: EvidenceOutcome, assisted: Bool, at date: Date) -> LearningEvidence? {
-        guard !hasRecorded else { return nil }
+        guard !hasRecorded, kind.permits(outcome) else { return nil }
         hasRecorded = true
         return LearningEvidence(id: eventID, key: key, kind: kind, outcome: outcome,
                                 assisted: assisted, occurredAt: date, origin: origin)

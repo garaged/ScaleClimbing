@@ -37,6 +37,15 @@ public enum EvidenceOutcome: String, Codable, Hashable, Sendable {
     case success, failure, unscored
 }
 
+public extension EvidenceKind {
+    func permits(_ outcome: EvidenceOutcome) -> Bool {
+        switch self {
+        case .practice, .review: return outcome == .success || outcome == .failure
+        case .exploration, .selfReportedReview: return outcome == .unscored
+        }
+    }
+}
+
 /// Opaque identifiers identify an exercise mode and a single round within a session.
 public struct EvidenceOrigin: Codable, Hashable, Sendable {
     public let activityID: String
@@ -162,7 +171,7 @@ public enum EvidenceAssessment {
         // Observations lacking provenance or representing retries cannot establish
         // independent performance. Ambiguous duplicate round records are discarded.
         let qualified = unique.filter { event in
-            guard let origin = event.origin else { return false }
+            guard event.kind.permits(event.outcome), let origin = event.origin else { return false }
             return !origin.activityID.isEmpty && !origin.modeID.isEmpty &&
                 !origin.sessionID.isEmpty && !origin.roundID.isEmpty && origin.attempt == 1
         }

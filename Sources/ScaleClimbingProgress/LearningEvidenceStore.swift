@@ -5,6 +5,7 @@ public enum EvidenceStoreError: Error, Equatable {
     case unreadableData
     case unsupportedVersion(Int)
     case invalidIdentifier
+    case invalidOutcome
     case conflictingIdentifier
     case encodingFailure
     case reviewNotEligible
@@ -41,6 +42,7 @@ public final class UserDefaultsEvidenceStore {
 
     public func append(_ event: LearningEvidence, asOf date: Date = Date()) throws {
         guard !event.id.isEmpty else { throw EvidenceStoreError.invalidIdentifier }
+        guard event.kind.permits(event.outcome) else { throw EvidenceStoreError.invalidOutcome }
         Self.lock.lock()
         defer { Self.lock.unlock() }
         var envelope = try read()
