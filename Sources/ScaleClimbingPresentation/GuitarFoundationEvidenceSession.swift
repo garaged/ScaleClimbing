@@ -6,9 +6,18 @@ public struct GuitarFoundationEvidenceSession {
     public private(set) var session: GuitarFoundationSession
     private let sessionID = UUID().uuidString
     private var capture: ScoredRoundCapture?
+    public let isReview: Bool
 
-    public init(mode: GuitarFoundationMode = .noteClass) {
-        session = GuitarFoundationSession(mode: mode)
+    public init(mode: GuitarFoundationMode = .noteClass, reviewTarget: PitchClass? = nil) {
+        isReview = reviewTarget != nil
+        var selected = GuitarFoundationSession(mode: reviewTarget == nil ? mode : .noteClass)
+        if let target = reviewTarget {
+            for _ in 0..<selected.roundCount {
+                if case .pitchClass(let current) = selected.round.criterion, current == target { break }
+                selected.next()
+            }
+        }
+        session = selected
     }
 
     public mutating func submit(_ position: InstrumentPosition, assisted: Bool, on date: Date = Date())
@@ -17,19 +26,21 @@ public struct GuitarFoundationEvidenceSession {
         if capture == nil, let key = Self.key(for: session.round) {
             let origin = EvidenceOrigin(activityID: "fretboard-foundations", modeID: session.mode.rawValue,
                                         sessionID: sessionID, roundID: UUID().uuidString, attempt: 1)
-            capture = ScoredRoundCapture(key: key, origin: origin, eventID: UUID().uuidString, kind: .practice)
+            capture = ScoredRoundCapture(key: key, origin: origin, eventID: UUID().uuidString,
+                                         kind: isReview ? .review : .practice)
         }
         let evidence = capture?.record(outcome: result ? .success : .failure, assisted: assisted, at: date)
         return (result, evidence)
     }
 
     public mutating func next() {
+        guard !isReview else { return }
         session.next()
         capture = nil
     }
 
     public mutating func select(_ mode: GuitarFoundationMode) {
-        guard mode != session.mode else { return }
+        guard !isReview, mode != session.mode else { return }
         session.select(mode)
         capture = nil
     }

@@ -136,3 +136,25 @@ import Testing
     #expect(path.duePianoReviews.isEmpty)
     #expect(EvidenceAssessment.evaluate(try store.load(), for: key, asOf: reviewDate) == .retained)
 }
+
+@MainActor
+@Test func learningPathOffersEligibleGuitarNoteReview() throws {
+    let suite = "LearningPathGuitarReviewTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "pitch-class:7")
+    for id in ["one", "two"] {
+        let origin = EvidenceOrigin(activityID: "fretboard-foundations", modeID: "noteClass",
+                                    sessionID: "practice", roundID: id, attempt: 1)
+        try store.append(LearningEvidence(id: id, key: key, kind: .practice, outcome: .success,
+                                          assisted: false, occurredAt: day, origin: origin))
+    }
+    let path = LearningPathViewModel(store: InMemoryLearningProgressStore(),
+                                     today: day.addingTimeInterval(86_400), evidenceStore: store)
+    let review = try #require(path.dueGuitarReviews.first)
+    #expect(review.candidate.key == key)
+    #expect(review.reason == .reviewDue)
+    #expect(path.duePianoReviews.isEmpty)
+}

@@ -113,3 +113,10 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **THEN** the existing Note Hunter sounds and scoring SHALL be available
 - **AND** only the first committed answer SHALL be eligible for review evidence
 - **AND** the store SHALL recheck eligibility at the time of recording.
+
+#### Scenario: eligible guitar note review
+- **GIVEN** a guitar note qualifies for a scored review
+- **WHEN** the learner opens it from Learning Path
+- **THEN** Fretboard Foundations SHALL present that note using its existing guitar audio and scoring
+- **AND** only the first committed answer SHALL be eligible for review evidence
+- **AND** the store SHALL recheck eligibility at the time of recording.

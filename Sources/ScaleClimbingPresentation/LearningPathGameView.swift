@@ -5,15 +5,24 @@ import ScaleClimbingProgress
 public struct LearningPathGameView: View {
     @StateObject private var viewModel: LearningPathViewModel
     private let onPianoAudition: (Pitch) -> Void
+    private let onPianoReference: (Pitch) -> Void
+    private let onGuitarAudition: (Pitch) -> Void
+    private let onStopAudio: () -> Void
     private let evidenceStore: UserDefaultsEvidenceStore
 
     public init(
         viewModel: @autoclosure @escaping () -> LearningPathViewModel = LearningPathViewModel(),
         onPianoAudition: @escaping (Pitch) -> Void = { _ in },
-        evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore()
+        evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore(),
+        onPianoReference: ((Pitch) -> Void)? = nil,
+        onGuitarAudition: @escaping (Pitch) -> Void = { _ in },
+        onStopAudio: @escaping () -> Void = {}
     ) {
         _viewModel = StateObject(wrappedValue: viewModel())
         self.onPianoAudition = onPianoAudition
+        self.onPianoReference = onPianoReference ?? onPianoAudition
+        self.onGuitarAudition = onGuitarAudition
+        self.onStopAudio = onStopAudio
         self.evidenceStore = evidenceStore
     }
 
@@ -33,10 +42,10 @@ public struct LearningPathGameView: View {
                             .font(.footnote)
                             .accessibilityIdentifier("path.evidenceUnavailable")
                     }
-                    if !viewModel.duePianoReviews.isEmpty {
+                    if !viewModel.duePianoReviews.isEmpty || !viewModel.dueGuitarReviews.isEmpty {
                         Text("Ready for a scored review")
                             .font(.headline)
-                        ForEach(viewModel.duePianoReviews) { recommendation in
+                        ForEach(viewModel.duePianoReviews + viewModel.dueGuitarReviews) { recommendation in
                             reviewCard(recommendation)
                         }
                     }
@@ -136,16 +145,29 @@ public struct LearningPathGameView: View {
                 Text(recommendation.state == .reviewDue
                      ? AppCopy.text("Your earlier review is due again.")
                      : AppCopy.text("You practiced this note successfully on separate rounds at least a day ago."))
-                NavigationLink {
-                    NoteHunterGameView(
-                        viewModel: NoteHunterViewModel(target: pitch, targetSequence: [pitch], isReview: true),
-                        onPlayPitch: onPianoAudition,
-                        evidenceStore: evidenceStore
-                    )
-                } label: {
-                    Text(String(format: AppCopy.text("Review %@ on piano"), pitch.sharpName))
+                if recommendation.candidate.key.instrument == .piano {
+                    NavigationLink {
+                        NoteHunterGameView(
+                            viewModel: NoteHunterViewModel(target: pitch, targetSequence: [pitch], isReview: true),
+                            onPlayPitch: onPianoAudition,
+                            evidenceStore: evidenceStore
+                        )
+                    } label: {
+                        Text(String(format: AppCopy.text("Review %@ on piano"), pitch.sharpName))
+                    }
+                    .accessibilityIdentifier("path.scoredReview.\(recommendation.id)")
+                } else if recommendation.candidate.key.instrument == .guitar {
+                    NavigationLink {
+                        FretboardFoundationsGameView(
+                            onGuitarAudition: onGuitarAudition, onPianoAudition: onPianoAudition,
+                            onPianoReference: onPianoReference, onStopAudio: onStopAudio,
+                            evidenceStore: evidenceStore, reviewTarget: pitch
+                        )
+                    } label: {
+                        Text(String(format: AppCopy.text("Review %@ on guitar"), pitch.sharpName))
+                    }
+                    .accessibilityIdentifier("path.scoredReview.\(recommendation.id)")
                 }
-                .accessibilityIdentifier("path.scoredReview.\(recommendation.id)")
             }
             .padding()
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))

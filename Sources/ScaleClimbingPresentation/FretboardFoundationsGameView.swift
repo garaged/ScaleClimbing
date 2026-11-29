@@ -7,8 +7,10 @@ import UIKit
 #endif
 
 public struct FretboardFoundationsGameView: View {
-    @State private var practice = GuitarFoundationEvidenceSession()
+    @State private var practice: GuitarFoundationEvidenceSession
     @State private var evidenceSaveFailed = false
+    @State private var reviewNotEligible = false
+    @State private var reviewWasAssisted = false
     @State private var start = 0
     @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
     private let onGuitarAudition: (Pitch) -> Void
@@ -22,7 +24,9 @@ public struct FretboardFoundationsGameView: View {
                 onPianoAudition: @escaping (Pitch) -> Void = { _ in },
                 onPianoReference: ((Pitch) -> Void)? = nil,
                 onStopAudio: @escaping () -> Void = {},
-                evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore()) {
+                evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore(),
+                reviewTarget: PitchClass? = nil) {
+        _practice = State(initialValue: GuitarFoundationEvidenceSession(reviewTarget: reviewTarget))
         self.onGuitarAudition = onGuitarAudition
         self.onPianoAudition = onPianoAudition
         self.onPianoReference = onPianoReference ?? onPianoAudition
@@ -44,14 +48,19 @@ public struct FretboardFoundationsGameView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     PracticeCard {
                         VStack(alignment: .leading, spacing: 10) {
-                            Picker(AppCopy.text("Practice mode"), selection: Binding(
-                                get: { practice.session.mode }, set: { mode in practice.select(mode); resetWindow() })) {
-                                ForEach(GuitarFoundationMode.allCases, id: \.self) { mode in
-                                    Text(modeTitle(mode)).tag(mode)
+                            if practice.isReview {
+                                Text("Scored review: the first answer is recorded. Use Back when finished.")
+                                    .font(.footnote).accessibilityIdentifier("fretPractice.reviewContext")
+                            } else {
+                                Picker(AppCopy.text("Practice mode"), selection: Binding(
+                                    get: { practice.session.mode }, set: { mode in practice.select(mode); resetWindow() })) {
+                                    ForEach(GuitarFoundationMode.allCases, id: \.self) { mode in
+                                        Text(modeTitle(mode)).tag(mode)
+                                    }
                                 }
+                                .pickerStyle(.menu)
+                                .accessibilityIdentifier("fretPractice.mode")
                             }
-                            .pickerStyle(.menu)
-                            .accessibilityIdentifier("fretPractice.mode")
                             Text(prompt).font(.title2.bold()).accessibilityIdentifier("fretPractice.prompt")
                             Text(String(format: AppCopy.text("Round %d of %d"), practice.session.index + 1, practice.session.roundCount))
                                 .font(.caption).foregroundStyle(.secondary)
@@ -88,6 +97,14 @@ public struct FretboardFoundationsGameView: View {
                         Text(AppCopy.text("Blue marks the starting position.")).font(.caption).foregroundStyle(.secondary)
                     }
                     Text(feedback).practiceFeedbackCard().accessibilityIdentifier("fretPractice.feedback")
+                    if reviewWasAssisted {
+                        Text("This answer used assistance, so it does not establish unassisted retention.")
+                            .font(.footnote).accessibilityIdentifier("fretPractice.reviewAssisted")
+                    }
+                    if reviewNotEligible {
+                        Text("This review is no longer eligible. Your exercise score is still available for this session.")
+                            .font(.footnote).accessibilityIdentifier("fretPractice.reviewNotEligible")
+                    }
                     if evidenceSaveFailed {
                         Text("This practice result could not be saved. Your exercise score is still available for this session.")
                             .font(.footnote).accessibilityIdentifier("fretPractice.evidenceSaveFailed")
@@ -97,8 +114,10 @@ public struct FretboardFoundationsGameView: View {
                             .buttonStyle(.bordered).disabled(referencePitch == nil)
                             .accessibilityIdentifier("fretPractice.hear")
                         Spacer()
-                        Button(AppCopy.text("Next round")) { practice.next(); resetWindow() }
-                            .practicePrimaryAction().accessibilityIdentifier("fretPractice.next")
+                        if !practice.isReview {
+                            Button(AppCopy.text("Next round")) { practice.next(); resetWindow() }
+                                .practicePrimaryAction().accessibilityIdentifier("fretPractice.next")
+                        }
                     }
                 }
             }
@@ -122,7 +141,11 @@ public struct FretboardFoundationsGameView: View {
     private func submit(_ position: InstrumentPosition) {
         let result = practice.submit(position, assisted: answerIsAssisted)
         guard let event = result.evidence else { return }
-        do { try evidenceStore.append(event) }
+        do {
+            try evidenceStore.append(event)
+            reviewWasAssisted = event.kind == .review && event.assisted
+        }
+        catch EvidenceStoreError.reviewNotEligible { reviewNotEligible = true }
         catch { evidenceSaveFailed = true }
     }
 
