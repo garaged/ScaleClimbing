@@ -134,3 +134,9 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** the learner checks a complete selection
 - **THEN** only the first evaluated check for that round SHALL produce evidence
 - **AND** it SHALL be recorded as assisted practice for the specific construction, inversion or transformation task.
+
+#### Scenario: explore a related note
+- **GIVEN** a related-note recommendation
+- **WHEN** the learner opens Music Atlas from that recommendation
+- **THEN** the interface SHALL describe exploration as unscored
+- **AND** opening or playing in Atlas SHALL NOT create successful practice or mastery evidence.

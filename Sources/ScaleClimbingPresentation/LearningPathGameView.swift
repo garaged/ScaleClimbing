@@ -130,6 +130,11 @@ public struct LearningPathGameView: View {
                     .foregroundStyle(.secondary)
                 NavigationLink(String(format: AppCopy.text("Open %@"), route.title), value: route)
                     .accessibilityIdentifier("path.related.\(recommendation.id)")
+                NavigationLink("Explore notes in Music Atlas", value: AppRoute.musicAtlas)
+                    .accessibilityIdentifier("path.relatedAtlas.\(recommendation.id)")
+                Text("Exploration does not count as a scored answer.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             .padding()
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
