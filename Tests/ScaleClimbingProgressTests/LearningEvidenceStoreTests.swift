@@ -54,3 +54,43 @@ private func sampleEvidence(_ id: String, success: Bool = true) -> LearningEvide
     #expect(throws: EvidenceStoreError.self) { try store.append(sampleEvidence("")) }
     #expect(try store.load() == [sampleEvidence("one")])
 }
+
+@Test func scoredReviewIsRejectedUntilEligibleAndCannotBeBackdatedOrFutureDated() throws {
+    let suite = "EvidenceStoreTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    func event(_ id: String, kind: EvidenceKind, time: Date, outcome: EvidenceOutcome = .success) -> LearningEvidence {
+        LearningEvidence(id: id, key: key, kind: kind, outcome: outcome, assisted: false, occurredAt: time,
+                         origin: EvidenceOrigin(activityID: "notes", modeID: "find", sessionID: "session",
+                                                roundID: id, attempt: 1))
+    }
+    let first = event("one", kind: .practice, time: day)
+    let second = event("two", kind: .practice, time: day)
+    let reviewTime = day.addingTimeInterval(86_400)
+    let early = event("early", kind: .review, time: day.addingTimeInterval(86_399))
+    let valid = event("review", kind: .review, time: reviewTime)
+    try store.append(first)
+    try store.append(second)
+    #expect(throws: EvidenceStoreError.reviewNotEligible) { try store.append(early, asOf: reviewTime) }
+    #expect(throws: EvidenceStoreError.reviewNotEligible) { try store.append(valid, asOf: day) }
+    try store.append(valid, asOf: reviewTime)
+    try store.append(valid, asOf: reviewTime)
+    #expect(try store.load() == [first, second, valid])
+    #expect(EvidenceAssessment.evaluate(try store.load(), for: key, asOf: reviewTime) == .retained)
+}
+
+@Test func scoredReviewRequiresQualifiedContextAndPreservesDataOnRejection() throws {
+    let suite = "EvidenceStoreTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let time = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    let event = LearningEvidence(id: "review", key: key, kind: .review, outcome: .success,
+                                 assisted: false, occurredAt: time)
+    #expect(throws: EvidenceStoreError.reviewNotEligible) { try store.append(event, asOf: time) }
+    #expect(try store.load().isEmpty)
+}

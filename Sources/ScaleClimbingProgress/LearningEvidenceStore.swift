@@ -7,6 +7,7 @@ public enum EvidenceStoreError: Error, Equatable {
     case invalidIdentifier
     case conflictingIdentifier
     case encodingFailure
+    case reviewNotEligible
 }
 
 /// A separate, additive store: legacy self-reported review bytes are never rewritten.
@@ -38,7 +39,7 @@ public final class UserDefaultsEvidenceStore {
         return try read().events
     }
 
-    public func append(_ event: LearningEvidence) throws {
+    public func append(_ event: LearningEvidence, asOf date: Date = Date()) throws {
         guard !event.id.isEmpty else { throw EvidenceStoreError.invalidIdentifier }
         Self.lock.lock()
         defer { Self.lock.unlock() }
@@ -46,6 +47,19 @@ public final class UserDefaultsEvidenceStore {
         if let existing = envelope.events.first(where: { $0.id == event.id }) {
             guard existing == event else { throw EvidenceStoreError.conflictingIdentifier }
             return
+        }
+        if event.kind == .review {
+            guard event.occurredAt <= date,
+                  let subject = event.key.subjectID, !subject.isEmpty,
+                  let origin = event.origin, !origin.activityID.isEmpty, !origin.modeID.isEmpty,
+                  !origin.sessionID.isEmpty, !origin.roundID.isEmpty, origin.attempt == 1,
+                  !envelope.events.contains(where: { existing in
+                      guard let previous = existing.origin else { return false }
+                      return previous.activityID == origin.activityID && previous.sessionID == origin.sessionID &&
+                          previous.roundID == origin.roundID
+                  }),
+                  EvidenceAssessment.reviewEligible(envelope.events, for: event.key, asOf: event.occurredAt)
+            else { throw EvidenceStoreError.reviewNotEligible }
         }
         envelope.events.append(event)
         guard let encoded = try? JSONEncoder().encode(envelope) else {

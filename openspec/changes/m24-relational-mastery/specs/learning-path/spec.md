@@ -101,3 +101,8 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** at least 24 hours have elapsed since the second success
 - **THEN** a scored review MAY be recommended
 - **AND** retention SHALL remain undemonstrated until a qualifying review succeeds.
+
+#### Scenario: ineligible review cannot be recorded
+- **GIVEN** fewer than two qualifying successes, a review less than 24 hours later, missing review provenance, or a future-dated attempt
+- **WHEN** a scored review is saved
+- **THEN** the evidence store SHALL reject it without changing existing progress.
