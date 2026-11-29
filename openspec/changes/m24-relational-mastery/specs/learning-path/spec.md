@@ -128,3 +128,9 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** they submit the first position in an active bridge challenge
 - **THEN** the scored outcome SHALL be recorded for that guitar bridge and overlay
 - **AND** answer-revealing assistance SHALL be identified.
+
+#### Scenario: guitar triad check with visible labels
+- **GIVEN** Guitar Triads displays note names
+- **WHEN** the learner checks a complete selection
+- **THEN** only the first evaluated check for that round SHALL produce evidence
+- **AND** it SHALL be recorded as assisted practice for the specific construction, inversion or transformation task.

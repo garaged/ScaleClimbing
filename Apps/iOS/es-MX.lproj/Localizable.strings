@@ -268,3 +268,5 @@
 "Review %@ on guitar" = "Repasar %@ en la guitarra";
 
 "This practice result could not be saved. You can keep practicing." = "No se pudo guardar este resultado. Puedes seguir practicando.";
+
+"Note labels are visible, so this is recorded as assisted practice." = "Se muestran los nombres de las notas, por lo que se registra como práctica con ayuda.";
