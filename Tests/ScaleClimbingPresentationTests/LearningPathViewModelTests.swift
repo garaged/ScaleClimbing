@@ -158,3 +158,21 @@ import Testing
     #expect(review.reason == .reviewDue)
     #expect(path.duePianoReviews.isEmpty)
 }
+
+@MainActor
+@Test func learningPathSuggestsCorrectionAfterFailedNoteAttempt() throws {
+    let suite = "LearningPathCorrectionTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let now = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "pitch-class:0")
+    let origin = EvidenceOrigin(activityID: "fretboard-foundations", modeID: "noteClass",
+                                sessionID: "session", roundID: "round", attempt: 1)
+    try store.append(LearningEvidence(id: "one", key: key, kind: .practice, outcome: .failure,
+                                       assisted: false, occurredAt: now, origin: origin))
+    let path = LearningPathViewModel(store: InMemoryLearningProgressStore(), today: now, evidenceStore: store)
+    let suggestion = try #require(path.correctivePractice.first)
+    #expect(suggestion.candidate.key == key)
+    #expect(suggestion.reason == .correctivePractice)
+}

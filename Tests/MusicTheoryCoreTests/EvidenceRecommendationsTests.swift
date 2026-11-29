@@ -77,3 +77,16 @@ import Testing
     #expect(plan.first?.state == .practiced)
     #expect(plan.first?.reason == .reviewDue)
 }
+
+@Test func failedAttemptProducesCorrectiveRecommendationForTheSameInstrument() {
+    let now = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: "pitch-class:0")
+    let origin = EvidenceOrigin(activityID: "fretboard-foundations", modeID: "noteClass",
+                                sessionID: "session", roundID: "round", attempt: 1)
+    let failed = LearningEvidence(id: "one", key: key, kind: .practice, outcome: .failure,
+                                   assisted: false, occurredAt: now, origin: origin)
+    let candidate = EvidenceCandidate(id: "guitar", routeID: "fretboardFoundations", key: key)
+    let plan = EvidenceRecommendations.make(candidates: [candidate], events: [failed], asOf: now)
+    #expect(plan.first?.state == .needsPractice)
+    #expect(plan.first?.reason == .correctivePractice)
+}

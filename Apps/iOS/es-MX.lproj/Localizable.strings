@@ -273,3 +273,6 @@
 
 "Explore notes in Music Atlas" = "Explorar notas en el Atlas musical";
 "Exploration does not count as a scored answer." = "La exploración no cuenta como respuesta evaluada.";
+
+"Practice again" = "Practicar de nuevo";
+"Your last scored attempt for %@ on %@ was not correct. Practice it again." = "Tu último intento evaluado de %@ en %@ no fue correcto. Vuelve a practicarlo.";

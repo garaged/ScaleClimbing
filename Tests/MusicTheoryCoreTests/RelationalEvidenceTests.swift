@@ -39,7 +39,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
         testEvidence(id: "c", key: key, kind: .exploration, outcome: .success, assisted: false, occurredAt: day),
         testEvidence(id: "d", key: key, kind: .practice, outcome: .success, assisted: false, occurredAt: day.addingTimeInterval(86_400))
     ]
-    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day) == .explored)
+    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day) == .needsPractice)
 }
 
 @Test func delayedReviewMustFollowBothPracticeEvents() {
@@ -73,7 +73,7 @@ private func testEvidence(id: String, key: EvidenceKey, kind: EvidenceKind,
         event("review", .review, .success, 86_400),
         event("failure", .review, .failure, 172_800)
     ]
-    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day.addingTimeInterval(172_800)) == .unproven)
+    #expect(EvidenceAssessment.evaluate(events, for: key, asOf: day.addingTimeInterval(172_800)) == .needsPractice)
 }
 
 @Test func midnightAloneDoesNotEstablishDelayedRetention() {

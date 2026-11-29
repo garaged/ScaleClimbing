@@ -9,6 +9,7 @@ public final class LearningPathViewModel: ObservableObject {
     @Published public private(set) var storageUnavailable: Bool
     @Published public private(set) var evidenceUnavailable = false
     @Published public private(set) var relatedPractice: [EvidenceRecommendation] = []
+    @Published public private(set) var correctivePractice: [EvidenceRecommendation] = []
     @Published public private(set) var duePianoReviews: [EvidenceRecommendation] = []
     @Published public private(set) var dueGuitarReviews: [EvidenceRecommendation] = []
 
@@ -67,12 +68,14 @@ public final class LearningPathViewModel: ObservableObject {
             dueGuitarReviews = Array(all.filter {
                 $0.reason == .reviewDue && $0.candidate.key.instrument == .guitar
             }.prefix(3))
+            correctivePractice = Array(all.filter { $0.reason == .correctivePractice }.prefix(3))
             relatedPractice = Array(all.filter {
                 if case .relatedPractice = $0.reason { return true }
                 return false
             }.prefix(3))
         } catch {
             relatedPractice = []
+            correctivePractice = []
             duePianoReviews = []
             dueGuitarReviews = []
             evidenceUnavailable = true

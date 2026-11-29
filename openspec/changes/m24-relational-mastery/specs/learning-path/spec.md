@@ -140,3 +140,9 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** the learner opens Music Atlas from that recommendation
 - **THEN** the interface SHALL describe exploration as unscored
 - **AND** opening or playing in Atlas SHALL NOT create successful practice or mastery evidence.
+
+#### Scenario: correction after an incorrect attempt
+- **GIVEN** the most recent qualifying scored note attempt for an instrument was incorrect
+- **WHEN** Learning Path is generated
+- **THEN** it SHALL offer practice of that note on that same instrument with a reason
+- **AND** it SHALL NOT claim retention or mastery from the failed attempt.

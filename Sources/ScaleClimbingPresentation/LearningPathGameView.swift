@@ -42,6 +42,13 @@ public struct LearningPathGameView: View {
                             .font(.footnote)
                             .accessibilityIdentifier("path.evidenceUnavailable")
                     }
+                    if !viewModel.correctivePractice.isEmpty {
+                        Text("Practice again")
+                            .font(.headline)
+                        ForEach(viewModel.correctivePractice) { recommendation in
+                            correctivePracticeCard(recommendation)
+                        }
+                    }
                     if !viewModel.duePianoReviews.isEmpty || !viewModel.dueGuitarReviews.isEmpty {
                         Text("Ready for a scored review")
                             .font(.headline)
@@ -173,6 +180,27 @@ public struct LearningPathGameView: View {
                     }
                     .accessibilityIdentifier("path.scoredReview.\(recommendation.id)")
                 }
+            }
+            .padding()
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    @ViewBuilder
+    private func correctivePracticeCard(_ recommendation: EvidenceRecommendation) -> some View {
+        if let subject = recommendation.candidate.key.subjectID,
+           let value = Int(subject.dropFirst("pitch-class:".count)),
+           let pitch = PitchClass(rawValue: value),
+           let route = AppRoute(rawValue: recommendation.candidate.routeID) {
+            let instrument = AppCopy.text(recommendation.candidate.key.instrument == .piano ? "Piano" : "Guitar")
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(format: AppCopy.text("Your last scored attempt for %@ on %@ was not correct. Practice it again."),
+                            pitch.sharpName, instrument))
+                Text("Use the activity’s next-round control to find the suggested note.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                NavigationLink(String(format: AppCopy.text("Open %@"), route.title), value: route)
+                    .accessibilityIdentifier("path.corrective.\(recommendation.id)")
             }
             .padding()
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))

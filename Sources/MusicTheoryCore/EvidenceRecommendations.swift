@@ -15,6 +15,7 @@ public struct EvidenceCandidate: Hashable, Sendable, Identifiable {
 
 public enum EvidenceRecommendationReason: Hashable, Sendable {
     case reviewDue
+    case correctivePractice
     case relatedPractice(EvidenceInstrument)
     case continuePractice
     case tryActivity
@@ -39,6 +40,8 @@ public enum EvidenceRecommendations {
             switch state {
             case .reviewDue:
                 reason = .reviewDue
+            case .needsPractice:
+                reason = .correctivePractice
             case .practiced:
                 reason = EvidenceAssessment.reviewEligible(events, for: candidate.key, asOf: date)
                     ? .reviewDue : .continuePractice
@@ -69,7 +72,7 @@ public enum EvidenceRecommendations {
             let related = EvidenceKey(concept: key.concept, task: key.task, instrument: other, subjectID: subject)
             switch EvidenceAssessment.evaluate(events, for: related, asOf: date) {
             case .practiced, .retained, .reviewDue: return other
-            case .unproven, .explored, .assistedPractice: continue
+            case .unproven, .explored, .assistedPractice, .needsPractice: continue
             }
         }
         return nil
@@ -77,11 +80,12 @@ public enum EvidenceRecommendations {
 
     private static func priority(_ reason: EvidenceRecommendationReason) -> Int {
         switch reason {
-        case .reviewDue: return 0
-        case .relatedPractice: return 1
-        case .continuePractice: return 2
-        case .tryActivity: return 3
-        case .recentlyReviewed: return 4
+        case .correctivePractice: return 0
+        case .reviewDue: return 1
+        case .relatedPractice: return 2
+        case .continuePractice: return 3
+        case .tryActivity: return 4
+        case .recentlyReviewed: return 5
         }
     }
 }

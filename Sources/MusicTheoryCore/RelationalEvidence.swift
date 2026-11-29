@@ -77,7 +77,7 @@ public struct LearningEvidence: Codable, Hashable, Sendable {
 }
 
 public enum EvidenceState: String, Codable, Hashable, Sendable {
-    case unproven, explored, assistedPractice, practiced, retained, reviewDue
+    case unproven, explored, assistedPractice, needsPractice, practiced, retained, reviewDue
 }
 
 /// Preliminary deterministic classification. These thresholds are product heuristics,
@@ -111,6 +111,7 @@ public enum EvidenceAssessment {
                     (lastFailure == nil || $0.occurredAt > lastFailure!)
             }
             if assisted { return .assistedPractice }
+            if lastFailure != nil { return .needsPractice }
             let explored = independent.contains {
                 $0.key == key && $0.kind == .exploration && $0.occurredAt <= date
             }
