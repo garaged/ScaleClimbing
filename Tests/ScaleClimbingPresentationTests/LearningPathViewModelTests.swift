@@ -111,3 +111,28 @@ import Testing
     #expect(review.reason == .reviewDue)
     #expect(review.candidate.key == key)
 }
+
+@MainActor
+@Test func eligiblePianoReviewFlowsFromRecommendationToStoredRetention() throws {
+    let suite = "LearningPathReviewTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let start = Date(timeIntervalSince1970: 1_728_000)
+    let reviewDate = start.addingTimeInterval(86_400)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    for id in ["one", "two"] {
+        let origin = EvidenceOrigin(activityID: "note-hunter", modeID: "find-note",
+                                    sessionID: "practice", roundID: id, attempt: 1)
+        try store.append(LearningEvidence(id: id, key: key, kind: .practice, outcome: .success,
+                                          assisted: false, occurredAt: start, origin: origin))
+    }
+    let path = LearningPathViewModel(store: InMemoryLearningProgressStore(), today: reviewDate, evidenceStore: store)
+    #expect(path.duePianoReviews.count == 1)
+    let activity = NoteHunterViewModel(target: .c, targetSequence: [.c], isReview: true)
+    let review = try #require(activity.submit(PianoKeyModel(pitch: Pitch(.c, octave: 4)), on: reviewDate))
+    try store.append(review, asOf: reviewDate)
+    path.reloadEvidence()
+    #expect(path.duePianoReviews.isEmpty)
+    #expect(EvidenceAssessment.evaluate(try store.load(), for: key, asOf: reviewDate) == .retained)
+}
