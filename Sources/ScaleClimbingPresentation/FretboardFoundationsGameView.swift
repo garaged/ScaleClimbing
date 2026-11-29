@@ -13,6 +13,7 @@ public struct FretboardFoundationsGameView: View {
     @State private var reviewWasAssisted = false
     @State private var start = 0
     @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
+    @AppStorage("positionAssessment") private var positionAssessment = false
     private let onGuitarAudition: (Pitch) -> Void
     private let onPianoAudition: (Pitch) -> Void
     private let onPianoReference: (Pitch) -> Void
@@ -88,7 +89,7 @@ public struct FretboardFoundationsGameView: View {
                             .accessibilityLabel(AppCopy.text("Higher frets"))
                             .accessibilityIdentifier("fretPractice.higher")
                     }
-                    FretboardSelectionView(window: window, showNames: namesVisible,
+                    FretboardSelectionView(window: window, showNames: namesVisible, positionOnly: positionLabelsActive,
                         anchor: guitarAnchor, selected: practice.session.selected?.position,
                         result: practice.session.lastResult, locked: practice.session.lastResult == true,
                         onPreview: { position in if let pitch = guitar.pitch(at: position) { onGuitarAudition(pitch) } },
@@ -149,9 +150,13 @@ public struct FretboardFoundationsGameView: View {
         catch { evidenceSaveFailed = true }
     }
 
+    private var positionLabelsActive: Bool {
+        positionAssessment && [.noteClass, .exactPitch, .transfer].contains(practice.session.mode)
+    }
+
     private var answerIsAssisted: Bool {
         #if canImport(UIKit)
-        return namesVisible || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+        return namesVisible || (!positionLabelsActive && (UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning))
         #else
         return true
         #endif

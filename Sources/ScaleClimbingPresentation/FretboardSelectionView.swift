@@ -6,6 +6,7 @@ import SwiftUI
 public struct FretboardSelectionView: View {
     public let window: FretboardWindow
     public let showNames: Bool
+    public let positionOnly: Bool
     public let anchor: InstrumentPosition?
     public let selected: InstrumentPosition?
     public let result: Bool?
@@ -19,7 +20,7 @@ public struct FretboardSelectionView: View {
     public let onPreview: ((InstrumentPosition) -> Void)?
     private let guitar = InstrumentMapping.standardGuitar
 
-    public init(window: FretboardWindow, showNames: Bool, anchor: InstrumentPosition? = nil,
+    public init(window: FretboardWindow, showNames: Bool, positionOnly: Bool = false, anchor: InstrumentPosition? = nil,
                 selected: InstrumentPosition? = nil, result: Bool? = nil, locked: Bool = false,
                 selectedPositions: Set<InstrumentPosition> = [], allowedStrings: Set<Int> = Set(1...6),
                 identifierPrefix: String = "fretPractice", overlayLabels: [InstrumentPosition: String] = [:],
@@ -27,6 +28,7 @@ public struct FretboardSelectionView: View {
                 onSelect: @escaping (InstrumentPosition) -> Void) {
         self.window = window
         self.showNames = showNames
+        self.positionOnly = positionOnly
         self.anchor = anchor
         self.selected = selected
         self.result = result
@@ -98,7 +100,7 @@ public struct FretboardSelectionView: View {
         }
         .disabled(locked || !allowedStrings.contains(string))
         .opacity(allowedStrings.contains(string) ? 1 : 0.5)
-        .accessibilityLabel(String(format: AppCopy.text("String %d, fret %d, %@"), string, fret, pitch?.description ?? ""))
+        .accessibilityLabel(positionOnly ? String(format: AppCopy.text("String %d, fret %d"), string, fret) : String(format: AppCopy.text("String %d, fret %d, %@"), string, fret, pitch?.description ?? ""))
         .accessibilityAddTraits(isSelected || isAnchor ? [.isSelected] : [])
         .accessibilityIdentifier("\(identifierPrefix).position.\(string).\(fret)")
     }

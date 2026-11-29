@@ -5,6 +5,7 @@ import SwiftUI
 /// All practice routes use the same appearance, geometry, and learning-assistance policy.
 public struct PianoKeyboardView: View {
     @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
+    @AppStorage("positionAssessment") private var positionAssessment = false
 
     public let model: PianoKeyboardModel
     public let purpose: PianoKeyboardPurpose
@@ -110,6 +111,7 @@ public struct PianoKeyboardView: View {
                 || highlightedPitches.contains(key.pitch),
             showsNoteName: showsNoteNames,
             isFocused: focusedPitches.contains(key.pitch),
+            positionLabel: positionAssessment && purpose == .noteIdentification ? String(format: AppCopy.text(key.isNatural ? "White key position %d" : "Black key position %d"), key.pitch.midiNumber - 20) : nil,
             onPreview: onKeyPreview.map { preview in { preview(key) } },
             onTap: { onKeyTap(key) }
         )
@@ -125,6 +127,7 @@ public struct PianoKeyButton: View {
     public let isHighlighted: Bool
     public let showsNoteName: Bool
     public let isFocused: Bool
+    public let positionLabel: String?
     public let onTap: () -> Void
     public let onPreview: (() -> Void)?
 
@@ -133,6 +136,7 @@ public struct PianoKeyButton: View {
         isHighlighted: Bool = false,
         showsNoteName: Bool = true,
         isFocused: Bool = false,
+        positionLabel: String? = nil,
         onPreview: (() -> Void)? = nil,
         onTap: @escaping () -> Void
     ) {
@@ -140,6 +144,7 @@ public struct PianoKeyButton: View {
         self.isHighlighted = isHighlighted
         self.showsNoteName = showsNoteName
         self.isFocused = isFocused
+        self.positionLabel = positionLabel
         self.onTap = onTap
         self.onPreview = onPreview
     }
@@ -154,7 +159,7 @@ public struct PianoKeyButton: View {
                 )
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(key.accessibilityLabel)
+        .accessibilityLabel(positionLabel ?? key.accessibilityLabel)
         .accessibilityHint(AppCopy.text("Tap to choose a key"))
         .accessibilityAddTraits(isHighlighted || isFocused ? [.isSelected] : [])
         .accessibilityValue(isFocused ? AppCopy.text("Matching position") : "")

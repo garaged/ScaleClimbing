@@ -290,3 +290,9 @@
 
 "Exploration could not be saved. You can keep using Music Atlas." = "No se pudo guardar la exploración. Puedes seguir usando el Atlas musical.";
 "Explored in Music Atlas" = "Explorado en el Atlas musical";
+
+"White key position %d" = "Tecla blanca, posición %d";
+"Black key position %d" = "Tecla negra, posición %d";
+"String %d, fret %d" = "Cuerda %d, traste %d";
+"Position-based accessibility labels" = "Etiquetas accesibles por posición";
+"In note practice, piano positions count chromatic keys from the lowest standard key; guitar positions use string and fret. Note names remain available in other activities." = "En práctica de notas, las posiciones del piano cuentan las teclas cromáticas desde la tecla más grave estándar; en guitarra se usan cuerda y traste. Los nombres de notas siguen disponibles en otras actividades.";

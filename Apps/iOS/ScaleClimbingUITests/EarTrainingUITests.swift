@@ -892,4 +892,24 @@ final class EarTrainingUITests: XCTestCase {
         firstString.tap()
     }
 
+    @MainActor
+    func testPositionAssessmentSettingPersists() {
+        let app = XCUIApplication()
+        app.launch()
+        let settings = app.buttons["home.practiceSettings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        let toggle = app.switches["settings.positionAssessment"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        let previous = toggle.value as? String
+        toggle.tap()
+        let changed = toggle.value as? String
+        XCTAssertNotEqual(previous, changed)
+        app.terminate()
+        app.launch()
+        app.buttons["home.practiceSettings"].tap()
+        XCTAssertEqual(app.switches["settings.positionAssessment"].value as? String, changed)
+        app.switches["settings.positionAssessment"].tap()
+    }
+
 }

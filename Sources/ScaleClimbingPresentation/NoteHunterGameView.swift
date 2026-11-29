@@ -10,6 +10,7 @@ public struct NoteHunterGameView: View {
     private let onPlayPitch: (Pitch) -> Void
     private let evidenceStore: UserDefaultsEvidenceStore
     @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
+    @AppStorage("positionAssessment") private var positionAssessment = false
     @State private var evidenceSaveFailed = false
     @State private var reviewNotEligible = false
     @State private var reviewWasAssisted = false
@@ -94,7 +95,7 @@ public struct NoteHunterGameView: View {
         let namesVisible = PianoKeyboardLabelPolicy.showsNames(for: .noteIdentification, assistance: level)
         #if canImport(UIKit)
         // VoiceOver labels disclose key names even when visual labels are hidden.
-        return namesVisible || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+        return namesVisible || (!positionAssessment && (UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning))
         #else
         // Conservatively avoid claiming unassisted performance on unverified platforms.
         return true
