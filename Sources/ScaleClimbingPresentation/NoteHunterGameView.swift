@@ -11,6 +11,8 @@ public struct NoteHunterGameView: View {
     private let evidenceStore: UserDefaultsEvidenceStore
     @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
     @State private var evidenceSaveFailed = false
+    @State private var reviewNotEligible = false
+    @State private var reviewWasAssisted = false
 
     public init(
         viewModel: @autoclosure @escaping () -> NoteHunterViewModel = NoteHunterViewModel(),
@@ -26,6 +28,11 @@ public struct NoteHunterGameView: View {
         PracticeScreen {
             VStack(alignment: .leading, spacing: 20) {
             header
+            if viewModel.isReview {
+                Text("Scored review: the first answer is recorded. Use Back when finished.")
+                    .font(.footnote)
+                    .accessibilityIdentifier("noteHunter.reviewContext")
+            }
             keyboard
             feedback
             if evidenceSaveFailed {
@@ -33,7 +40,17 @@ public struct NoteHunterGameView: View {
                     .font(.footnote)
                     .accessibilityIdentifier("noteHunter.evidenceSaveFailed")
             }
-            controls
+            if reviewWasAssisted {
+                Text("This answer used assistance, so it does not establish unassisted retention.")
+                    .font(.footnote)
+                    .accessibilityIdentifier("noteHunter.reviewAssisted")
+            }
+            if reviewNotEligible {
+                Text("This review is no longer eligible. Your exercise score is still available for this session.")
+                    .font(.footnote)
+                    .accessibilityIdentifier("noteHunter.reviewNotEligible")
+            }
+            if !viewModel.isReview { controls }
             Spacer(minLength: 0)
         }
             .padding(.vertical)
@@ -62,7 +79,11 @@ public struct NoteHunterGameView: View {
             onKeyPreview: { onPlayPitch($0.pitch) },
             onKeyTap: { key in
                 guard let event = viewModel.submit(key, assisted: answerIsAssisted) else { return }
-                do { try evidenceStore.append(event) }
+                do {
+                    try evidenceStore.append(event)
+                    reviewWasAssisted = event.kind == .review && event.assisted
+                }
+                catch EvidenceStoreError.reviewNotEligible { reviewNotEligible = true }
                 catch { evidenceSaveFailed = true }
             }
         )

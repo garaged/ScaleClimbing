@@ -9,26 +9,28 @@ public final class LearningPathViewModel: ObservableObject {
     @Published public private(set) var storageUnavailable: Bool
     @Published public private(set) var evidenceUnavailable = false
     @Published public private(set) var relatedPractice: [EvidenceRecommendation] = []
+    @Published public private(set) var duePianoReviews: [EvidenceRecommendation] = []
 
     private let store: LearningProgressStore
     private let evidenceStore: UserDefaultsEvidenceStore
-    private let today: Date
+    private let now: () -> Date
 
     public init(
         store: LearningProgressStore = UserDefaultsLearningProgressStore(),
-        today: Date = Date(),
+        today: Date? = nil,
         evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore()
     ) {
         self.store = store
         self.evidenceStore = evidenceStore
-        self.today = today
+        if let today { self.now = { today } }
+        else { self.now = { Date() } }
         self.progress = store.load()
         self.storageUnavailable = store.storageUnavailable
         reloadEvidence()
     }
 
     public var plan: [DailyPracticeItem] {
-        DailyPracticePlan.make(progress: progress, on: today)
+        DailyPracticePlan.make(progress: progress, on: now())
     }
 
     /// Recommend only note subjects that the destination activities can practice.
@@ -56,21 +58,25 @@ public final class LearningPathViewModel: ObservableObject {
                 let key = EvidenceKey(concept: .notes, task: .identification, instrument: .guitar, subjectID: subject)
                 candidates.append(EvidenceCandidate(id: "guitar-" + subject, routeID: "fretboardFoundations", key: key))
             }
-            let all = EvidenceRecommendations.make(candidates: candidates, events: events, asOf: today,
+            let all = EvidenceRecommendations.make(candidates: candidates, events: events, asOf: now(),
                                                    limit: candidates.count)
+            duePianoReviews = Array(all.filter {
+                $0.reason == .reviewDue && $0.candidate.key.instrument == .piano
+            }.prefix(3))
             relatedPractice = Array(all.filter {
                 if case .relatedPractice = $0.reason { return true }
                 return false
             }.prefix(3))
         } catch {
             relatedPractice = []
+            duePianoReviews = []
             evidenceUnavailable = true
         }
     }
 
     public func markReviewed(_ skill: PracticeSkill) {
         guard !storageUnavailable else { return }
-        progress = progress.recordingReview(for: skill, on: today)
+        progress = progress.recordingReview(for: skill, on: now())
         store.save(progress)
         storageUnavailable = store.storageUnavailable
     }

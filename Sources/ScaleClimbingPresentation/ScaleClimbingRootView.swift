@@ -169,7 +169,7 @@ public struct ScaleClimbingRootView: View {
         case .timbreLab:
             TimbreLabGameView(onPlayTimbre: onPlayTimbre)
         case .learningPath:
-            LearningPathGameView()
+            LearningPathGameView(onPianoAudition: onPianoAudition)
         case .notationTrail:
             NotationTrailGameView(
                 onPlayPitch: onPlayPitch,

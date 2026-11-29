@@ -86,3 +86,28 @@ import Testing
     #expect(!vm.plan.isEmpty)
     #expect(defaults.data(forKey: "evidence") == bytes)
 }
+
+@MainActor
+@Test func learningPathOffersPianoReviewOnlyWhenEligible() throws {
+    let suite = "LearningPathReviewTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let evidenceStore = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    for id in ["a", "b"] {
+        let origin = EvidenceOrigin(activityID: "note-hunter", modeID: "find-note",
+                                    sessionID: "session", roundID: id, attempt: 1)
+        try evidenceStore.append(LearningEvidence(id: id, key: key, kind: .practice, outcome: .success,
+                                                  assisted: false, occurredAt: day, origin: origin))
+    }
+    let early = LearningPathViewModel(store: InMemoryLearningProgressStore(),
+                                      today: day.addingTimeInterval(86_399), evidenceStore: evidenceStore)
+    #expect(early.duePianoReviews.isEmpty)
+    let eligible = LearningPathViewModel(store: InMemoryLearningProgressStore(),
+                                         today: day.addingTimeInterval(86_400), evidenceStore: evidenceStore)
+    let review = try #require(eligible.duePianoReviews.first)
+    #expect(review.state == .practiced)
+    #expect(review.reason == .reviewDue)
+    #expect(review.candidate.key == key)
+}

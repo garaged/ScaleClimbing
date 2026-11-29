@@ -97,3 +97,12 @@ import Testing
     #expect(afterReset.key.subjectID == "pitch-class:7")
     #expect(afterReset.origin?.roundID != first.origin?.roundID)
 }
+
+@MainActor
+@Test func focusedPianoReviewRecordsAReviewForTheRequestedNote() throws {
+    let vm = NoteHunterViewModel(target: .g, targetSequence: [.g], isReview: true)
+    let first = try #require(vm.submit(PianoKeyModel(pitch: Pitch(.g, octave: 4))))
+    #expect(first.kind == .review)
+    #expect(first.key.subjectID == "pitch-class:7")
+    #expect(vm.submit(PianoKeyModel(pitch: Pitch(.g, octave: 4))) == nil)
+}

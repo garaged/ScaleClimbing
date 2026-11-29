@@ -1,13 +1,20 @@
 import MusicTheoryCore
 import SwiftUI
+import ScaleClimbingProgress
 
 public struct LearningPathGameView: View {
     @StateObject private var viewModel: LearningPathViewModel
+    private let onPianoAudition: (Pitch) -> Void
+    private let evidenceStore: UserDefaultsEvidenceStore
 
     public init(
-        viewModel: @autoclosure @escaping () -> LearningPathViewModel = LearningPathViewModel()
+        viewModel: @autoclosure @escaping () -> LearningPathViewModel = LearningPathViewModel(),
+        onPianoAudition: @escaping (Pitch) -> Void = { _ in },
+        evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore()
     ) {
         _viewModel = StateObject(wrappedValue: viewModel())
+        self.onPianoAudition = onPianoAudition
+        self.evidenceStore = evidenceStore
     }
 
     public var body: some View {
@@ -25,6 +32,13 @@ public struct LearningPathGameView: View {
                         Text("Saved practice evidence could not be read; related suggestions are unavailable.")
                             .font(.footnote)
                             .accessibilityIdentifier("path.evidenceUnavailable")
+                    }
+                    if !viewModel.duePianoReviews.isEmpty {
+                        Text("Ready for a scored review")
+                            .font(.headline)
+                        ForEach(viewModel.duePianoReviews) { recommendation in
+                            reviewCard(recommendation)
+                        }
                     }
                     if !viewModel.relatedPractice.isEmpty {
                         Text("Connect your practice")
@@ -107,6 +121,31 @@ public struct LearningPathGameView: View {
                     .foregroundStyle(.secondary)
                 NavigationLink(String(format: AppCopy.text("Open %@"), route.title), value: route)
                     .accessibilityIdentifier("path.related.\(recommendation.id)")
+            }
+            .padding()
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    @ViewBuilder
+    private func reviewCard(_ recommendation: EvidenceRecommendation) -> some View {
+        if let subject = recommendation.candidate.key.subjectID,
+           let value = Int(subject.dropFirst("pitch-class:".count)),
+           let pitch = PitchClass(rawValue: value) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(recommendation.state == .reviewDue
+                     ? AppCopy.text("Your earlier review is due again.")
+                     : AppCopy.text("You practiced this note successfully on separate rounds at least a day ago."))
+                NavigationLink {
+                    NoteHunterGameView(
+                        viewModel: NoteHunterViewModel(target: pitch, targetSequence: [pitch], isReview: true),
+                        onPlayPitch: onPianoAudition,
+                        evidenceStore: evidenceStore
+                    )
+                } label: {
+                    Text(String(format: AppCopy.text("Review %@ on piano"), pitch.sharpName))
+                }
+                .accessibilityIdentifier("path.scoredReview.\(recommendation.id)")
             }
             .padding()
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))

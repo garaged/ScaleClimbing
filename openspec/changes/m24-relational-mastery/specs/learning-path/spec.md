@@ -106,3 +106,10 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **GIVEN** fewer than two qualifying successes, a review less than 24 hours later, missing review provenance, or a future-dated attempt
 - **WHEN** a scored review is saved
 - **THEN** the evidence store SHALL reject it without changing existing progress.
+
+#### Scenario: eligible piano note review
+- **GIVEN** a piano note qualifies for its first delayed review or a subsequent review is due
+- **WHEN** the learner opens the scored review from Learning Path and answers
+- **THEN** the existing Note Hunter sounds and scoring SHALL be available
+- **AND** only the first committed answer SHALL be eligible for review evidence
+- **AND** the store SHALL recheck eligibility at the time of recording.

@@ -256,3 +256,11 @@
 "Connect your practice" = "Conecta tu práctica";
 "You practiced %@ on %@. Try it on %@." = "Practicaste %@ en %@. Inténtalo en %@.";
 "Use the activity’s next-round control to find the suggested note." = "Usa el control para pasar a la siguiente ronda y encontrar la nota sugerida.";
+
+"Scored review: the first answer is recorded. Use Back when finished." = "Repaso evaluado: se registra la primera respuesta. Usa Atrás al terminar.";
+"This review is no longer eligible. Your exercise score is still available for this session." = "Este repaso ya no cumple los requisitos. La puntuación del ejercicio sigue disponible durante esta sesión.";
+"Ready for a scored review" = "Listo para un repaso evaluado";
+"Your earlier review is due again." = "Es momento de volver a repasar lo que ya practicaste.";
+"You practiced this note successfully on separate rounds at least a day ago." = "Practicaste esta nota correctamente en rondas distintas hace al menos un día.";
+"Review %@ on piano" = "Repasar %@ en el piano";
+"This answer used assistance, so it does not establish unassisted retention." = "Esta respuesta usó ayuda, por lo que no demuestra retención sin ayuda.";
