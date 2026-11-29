@@ -120,3 +120,11 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **THEN** Fretboard Foundations SHALL present that note using its existing guitar audio and scoring
 - **AND** only the first committed answer SHALL be eligible for review evidence
 - **AND** the store SHALL recheck eligibility at the time of recording.
+
+#### Scenario: bridge attempt and exploration
+- **GIVEN** a learner is exploring a CAGED shape outside a bridge challenge
+- **WHEN** they select a fret
+- **THEN** no scored practice evidence SHALL be recorded.
+- **WHEN** they submit the first position in an active bridge challenge
+- **THEN** the scored outcome SHALL be recorded for that guitar bridge and overlay
+- **AND** answer-revealing assistance SHALL be identified.
