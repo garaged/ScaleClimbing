@@ -94,3 +94,22 @@ private func sampleEvidence(_ id: String, success: Bool = true) -> LearningEvide
     #expect(throws: EvidenceStoreError.reviewNotEligible) { try store.append(event, asOf: time) }
     #expect(try store.load().isEmpty)
 }
+
+@Test func evidenceStorePreservesUnknownNestedFields() throws {
+    let suite = "EvidenceStoreTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    try store.append(sampleEvidence("one"))
+    let encoded = try #require(defaults.data(forKey: "evidence"))
+    var root = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    var events = try #require(root["events"] as? [[String: Any]])
+    var key = try #require(events[0]["key"] as? [String: Any])
+    key["futureField"] = "preserve"
+    events[0]["key"] = key
+    root["events"] = events
+    let original = try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
+    defaults.set(original, forKey: "evidence")
+    #expect(throws: EvidenceStoreError.unreadableData) { try store.append(sampleEvidence("two")) }
+    #expect(defaults.data(forKey: "evidence") == original)
+}

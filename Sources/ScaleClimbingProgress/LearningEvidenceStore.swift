@@ -79,11 +79,34 @@ public final class UserDefaultsEvidenceStore {
         guard header.version == Self.currentVersion else {
             throw EvidenceStoreError.unsupportedVersion(header.version)
         }
-        guard let envelope = try? JSONDecoder().decode(Envelope.self, from: data),
+        guard hasKnownFields(data),
+              let envelope = try? JSONDecoder().decode(Envelope.self, from: data),
               envelope.events.allSatisfy({ !$0.id.isEmpty }),
               Set(envelope.events.map(\.id)).count == envelope.events.count else {
             throw EvidenceStoreError.unreadableData
         }
         return envelope
     }
+    /// Codable ignores unknown keys, so validate the schema before allowing a
+    /// read-modify-write to avoid deleting fields from a newer payload.
+    private func hasKnownFields(_ data: Data) -> Bool {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              Set(root.keys) == Set(["version", "events"]),
+              let events = root["events"] as? [[String: Any]] else { return false }
+        let requiredEvent = Set(["id", "key", "kind", "outcome", "assisted", "occurredAt"])
+        let allowedEvent = requiredEvent.union(["origin"])
+        let requiredKey = Set(["concept", "task", "instrument"])
+        let allowedKey = requiredKey.union(["subjectID"])
+        return events.allSatisfy { event in
+            let eventKeys = Set(event.keys)
+            guard requiredEvent.isSubset(of: eventKeys), eventKeys.isSubset(of: allowedEvent),
+                  let key = event["key"] as? [String: Any] else { return false }
+            let keyFields = Set(key.keys)
+            guard requiredKey.isSubset(of: keyFields), keyFields.isSubset(of: allowedKey) else { return false }
+            guard let origin = event["origin"], !(origin is NSNull) else { return true }
+            guard let fields = origin as? [String: Any] else { return false }
+            return Set(fields.keys) == Set(["activityID", "modeID", "sessionID", "roundID", "attempt"])
+        }
+    }
+
 }
