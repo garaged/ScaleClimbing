@@ -152,3 +152,9 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** the learner expands the note evidence section
 - **THEN** the interface SHALL distinguish assisted practice, an incorrect attempt, independent practice, retention and a due review
 - **AND** SHALL identify the specific note and instrument without a mastery percentage.
+
+#### Scenario: Atlas note exposure is unscored
+- **GIVEN** a learner selects a note in Music Atlas
+- **WHEN** the selection is committed
+- **THEN** a subject-scoped, instrument-independent exploration event MAY be retained locally
+- **AND** it SHALL appear as exploration rather than a scored success or instrument proficiency.

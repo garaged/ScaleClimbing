@@ -21,7 +21,7 @@ Do not treat this checklist as completed until the owner records the tested bran
 9. For an individual natural note on each instrument, produce two independent unassisted first-answer successes. Before 24 hours have elapsed, no scored review for that subject should be offered. After at least 24 real hours, reopen Learning Path and verify the eligible piano and guitar reviews appear with a reason. Do not change the system clock to manufacture acceptance evidence.
 10. Open each scored review and check the target note, instrument sound and Back navigation. The first answer is the review attempt; a failed answer must not demonstrate retention. Use a separate eligible subject to verify a successful unassisted answer, then relaunch and confirm the review is no longer immediately due.
 11. Repeat with an eligible review while note labels or a supported accessibility aid are active. The app must explain that assisted success does not establish unassisted retention. The full accessible-assessment design is a separate open decision.
-12. Follow a related-practice card to Music Atlas. The link must explain exploration is unscored. Play and explore, return to Learning Path, and confirm no new scored success or mastery is implied.
+12. Follow a related-practice card to Music Atlas. The link must explain exploration is unscored. Select a note, return to Learning Path, and confirm it appears as unscored exploration with no new scored success or mastery implied.
 
 ## Regression and presentation
 

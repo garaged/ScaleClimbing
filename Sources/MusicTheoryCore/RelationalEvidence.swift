@@ -6,7 +6,7 @@ public enum EvidenceConcept: String, Codable, Hashable, Sendable {
 }
 
 public enum EvidenceTask: String, Codable, Hashable, Sendable {
-    case identification, construction, navigation, listening, transfer
+    case identification, construction, navigation, listening, transfer, exploration
 }
 
 public enum EvidenceInstrument: String, Codable, Hashable, Sendable {
@@ -34,7 +34,7 @@ public enum EvidenceKind: String, Codable, Hashable, Sendable {
 }
 
 public enum EvidenceOutcome: String, Codable, Hashable, Sendable {
-    case success, failure
+    case success, failure, unscored
 }
 
 /// Opaque identifiers identify an exercise mode and a single round within a session.

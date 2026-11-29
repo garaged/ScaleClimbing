@@ -11,6 +11,7 @@ public final class LearningPathViewModel: ObservableObject {
     @Published public private(set) var relatedPractice: [EvidenceRecommendation] = []
     @Published public private(set) var correctivePractice: [EvidenceRecommendation] = []
     @Published public private(set) var noteEvidence: [EvidenceRecommendation] = []
+    @Published public private(set) var exploredNotes: [PitchClass] = []
     @Published public private(set) var duePianoReviews: [EvidenceRecommendation] = []
     @Published public private(set) var dueGuitarReviews: [EvidenceRecommendation] = []
 
@@ -50,6 +51,19 @@ public final class LearningPathViewModel: ObservableObject {
                       (0...11).contains(value), subject == prefix + String(value) else { return nil }
                 return value
             })
+            let exposureValues = Set(events.compactMap { event -> Int? in
+                guard event.key.concept == .notes, event.key.task == .exploration,
+                      event.key.instrument == .theory, let subject = event.key.subjectID,
+                      subject.hasPrefix(prefix), let value = Int(subject.dropFirst(prefix.count)),
+                      (0...11).contains(value), subject == prefix + String(value) else { return nil }
+                return value
+            })
+            exploredNotes = exposureValues.sorted().compactMap { value in
+                let key = EvidenceKey(concept: .notes, task: .exploration, instrument: .theory,
+                                      subjectID: prefix + String(value))
+                guard EvidenceAssessment.evaluate(events, for: key, asOf: now()) == .explored else { return nil }
+                return PitchClass(rawValue: value)
+            }
             var candidates: [EvidenceCandidate] = []
             let pianoNotes = Set([0, 2, 4, 5, 7, 9, 11])
             for value in values.sorted() {
@@ -79,6 +93,7 @@ public final class LearningPathViewModel: ObservableObject {
             relatedPractice = []
             correctivePractice = []
             noteEvidence = []
+            exploredNotes = []
             duePianoReviews = []
             dueGuitarReviews = []
             evidenceUnavailable = true

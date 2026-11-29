@@ -64,6 +64,15 @@ public struct LearningPathGameView: View {
                             relatedPracticeCard(recommendation)
                         }
                     }
+                    if !viewModel.exploredNotes.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Explored in Music Atlas").font(.headline)
+                            Text(viewModel.exploredNotes.map(\.sharpName).joined(separator: " · "))
+                            Text("Exploration does not count as a scored answer.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                        .accessibilityIdentifier("path.exploredNotes")
+                    }
                     if !viewModel.noteEvidence.isEmpty {
                         DisclosureGroup("Note evidence", isExpanded: $noteEvidenceExpanded) {
                             Text("Based on first scored attempts. Assisted answers are shown separately.")

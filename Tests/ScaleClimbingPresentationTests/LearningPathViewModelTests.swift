@@ -195,3 +195,26 @@ import Testing
     #expect(path.noteEvidence.first?.state == .assistedPractice)
     #expect(path.relatedPractice.isEmpty)
 }
+
+@MainActor
+@Test func atlasExposureAppearsAsUnscoredTheoryAndNeverAsInstrumentProficiency() throws {
+    let suite = "AtlasExposureTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let now = Date(timeIntervalSince1970: 1_728_000)
+    var session = MusicAtlasExposureSession()
+    let first = session.select(.c, on: now)
+    let exposure = try #require(first)
+    try store.append(exposure)
+    let repeated = session.select(.c, on: now)
+    #expect(repeated == nil)
+    #expect(exposure.kind == .exploration)
+    #expect(exposure.outcome == .unscored)
+    let path = LearningPathViewModel(store: InMemoryLearningProgressStore(), today: now, evidenceStore: store)
+    #expect(path.exploredNotes == [.c])
+    #expect(path.noteEvidence.isEmpty)
+    #expect(path.relatedPractice.isEmpty)
+    #expect(path.duePianoReviews.isEmpty)
+    #expect(path.dueGuitarReviews.isEmpty)
+}
