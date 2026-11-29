@@ -176,3 +176,22 @@ import Testing
     #expect(suggestion.candidate.key == key)
     #expect(suggestion.reason == .correctivePractice)
 }
+
+@MainActor
+@Test func noteEvidenceSeparatesInstrumentAndAssistedPractice() throws {
+    let suite = "LearningPathEvidenceSummaryTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = UserDefaultsEvidenceStore(defaults: defaults, key: "evidence")
+    let day = Date(timeIntervalSince1970: 1_728_000)
+    let key = EvidenceKey(concept: .notes, task: .identification, instrument: .piano, subjectID: "pitch-class:0")
+    let origin = EvidenceOrigin(activityID: "note-hunter", modeID: "find-note",
+                                sessionID: "session", roundID: "round", attempt: 1)
+    try store.append(LearningEvidence(id: "one", key: key, kind: .practice, outcome: .success,
+                                      assisted: true, occurredAt: day, origin: origin))
+    let path = LearningPathViewModel(store: InMemoryLearningProgressStore(), today: day, evidenceStore: store)
+    #expect(path.noteEvidence.count == 1)
+    #expect(path.noteEvidence.first?.candidate.key == key)
+    #expect(path.noteEvidence.first?.state == .assistedPractice)
+    #expect(path.relatedPractice.isEmpty)
+}

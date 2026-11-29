@@ -275,4 +275,15 @@
 "Exploration does not count as a scored answer." = "La exploración no cuenta como respuesta evaluada.";
 
 "Practice again" = "Practicar de nuevo";
-"Your last scored attempt for %@ on %@ was not correct. Practice it again." = "Tu último intento evaluado de %@ en %@ no fue correcto. Vuelve a practicarlo.";
+"Your latest first attempt for %@ on %@ was not correct. Practice it again." = "Tu último primer intento de %@ en %@ no fue correcto. Vuelve a practicarlo.";
+
+"Note evidence" = "Evidencia de notas";
+"Based on first scored attempts. Assisted answers are shown separately." = "Basada en los primeros intentos evaluados. Las respuestas con ayuda se muestran por separado.";
+"%@ on %@" = "%@ en %@";
+"No scored practice yet." = "Aún no hay práctica evaluada.";
+"Explored; not scored." = "Explorado; sin evaluar.";
+"Practiced with assistance." = "Practicado con ayuda.";
+"The latest first attempt needs more practice." = "El último primer intento requiere más práctica.";
+"Practiced independently; unassisted retention is not yet demonstrated." = "Practicado sin ayuda; aún no se ha demostrado la retención sin ayuda.";
+"A later unassisted review was correct." = "Un repaso posterior sin ayuda fue correcto.";
+"An earlier successful review is due again." = "Es momento de repetir un repaso que fue correcto.";

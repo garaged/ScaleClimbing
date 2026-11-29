@@ -10,6 +10,7 @@ public final class LearningPathViewModel: ObservableObject {
     @Published public private(set) var evidenceUnavailable = false
     @Published public private(set) var relatedPractice: [EvidenceRecommendation] = []
     @Published public private(set) var correctivePractice: [EvidenceRecommendation] = []
+    @Published public private(set) var noteEvidence: [EvidenceRecommendation] = []
     @Published public private(set) var duePianoReviews: [EvidenceRecommendation] = []
     @Published public private(set) var dueGuitarReviews: [EvidenceRecommendation] = []
 
@@ -68,6 +69,7 @@ public final class LearningPathViewModel: ObservableObject {
             dueGuitarReviews = Array(all.filter {
                 $0.reason == .reviewDue && $0.candidate.key.instrument == .guitar
             }.prefix(3))
+            noteEvidence = all.filter { $0.state != .unproven }.sorted { $0.id < $1.id }
             correctivePractice = Array(all.filter { $0.reason == .correctivePractice }.prefix(3))
             relatedPractice = Array(all.filter {
                 if case .relatedPractice = $0.reason { return true }
@@ -76,6 +78,7 @@ public final class LearningPathViewModel: ObservableObject {
         } catch {
             relatedPractice = []
             correctivePractice = []
+            noteEvidence = []
             duePianoReviews = []
             dueGuitarReviews = []
             evidenceUnavailable = true

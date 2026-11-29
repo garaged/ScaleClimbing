@@ -146,3 +146,9 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** Learning Path is generated
 - **THEN** it SHALL offer practice of that note on that same instrument with a reason
 - **AND** it SHALL NOT claim retention or mastery from the failed attempt.
+
+#### Scenario: explain note evidence
+- **GIVEN** recorded note evidence for an instrument
+- **WHEN** the learner expands the note evidence section
+- **THEN** the interface SHALL distinguish assisted practice, an incorrect attempt, independent practice, retention and a due review
+- **AND** SHALL identify the specific note and instrument without a mastery percentage.

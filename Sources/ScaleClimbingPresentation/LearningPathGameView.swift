@@ -4,6 +4,7 @@ import ScaleClimbingProgress
 
 public struct LearningPathGameView: View {
     @StateObject private var viewModel: LearningPathViewModel
+    @State private var noteEvidenceExpanded = false
     private let onPianoAudition: (Pitch) -> Void
     private let onPianoReference: (Pitch) -> Void
     private let onGuitarAudition: (Pitch) -> Void
@@ -62,6 +63,17 @@ public struct LearningPathGameView: View {
                         ForEach(viewModel.relatedPractice) { recommendation in
                             relatedPracticeCard(recommendation)
                         }
+                    }
+                    if !viewModel.noteEvidence.isEmpty {
+                        DisclosureGroup("Note evidence", isExpanded: $noteEvidenceExpanded) {
+                            Text("Based on first scored attempts. Assisted answers are shown separately.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            ForEach(viewModel.noteEvidence) { item in
+                                noteEvidenceRow(item)
+                            }
+                        }
+                        .accessibilityIdentifier("path.noteEvidence")
                     }
                     Toggle(
                         "Simplified explanations",
@@ -194,7 +206,7 @@ public struct LearningPathGameView: View {
            let route = AppRoute(rawValue: recommendation.candidate.routeID) {
             let instrument = AppCopy.text(recommendation.candidate.key.instrument == .piano ? "Piano" : "Guitar")
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(format: AppCopy.text("Your last scored attempt for %@ on %@ was not correct. Practice it again."),
+                Text(String(format: AppCopy.text("Your latest first attempt for %@ on %@ was not correct. Practice it again."),
                             pitch.sharpName, instrument))
                 Text("Use the activity’s next-round control to find the suggested note.")
                     .font(.footnote)
@@ -204,6 +216,35 @@ public struct LearningPathGameView: View {
             }
             .padding()
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    @ViewBuilder
+    private func noteEvidenceRow(_ item: EvidenceRecommendation) -> some View {
+        if let subject = item.candidate.key.subjectID,
+           let value = Int(subject.dropFirst("pitch-class:".count)),
+           let pitch = PitchClass(rawValue: value) {
+            let instrument = AppCopy.text(item.candidate.key.instrument == .piano ? "Piano" : "Guitar")
+            VStack(alignment: .leading, spacing: 3) {
+                Text(String(format: AppCopy.text("%@ on %@"), pitch.sharpName, instrument))
+                    .font(.subheadline.weight(.semibold))
+                Text(evidenceStateText(item.state))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func evidenceStateText(_ state: EvidenceState) -> String {
+        switch state {
+        case .unproven: return AppCopy.text("No scored practice yet.")
+        case .explored: return AppCopy.text("Explored; not scored.")
+        case .assistedPractice: return AppCopy.text("Practiced with assistance.")
+        case .needsPractice: return AppCopy.text("The latest first attempt needs more practice.")
+        case .practiced: return AppCopy.text("Practiced independently; unassisted retention is not yet demonstrated.")
+        case .retained: return AppCopy.text("A later unassisted review was correct.")
+        case .reviewDue: return AppCopy.text("An earlier successful review is due again.")
         }
     }
 
