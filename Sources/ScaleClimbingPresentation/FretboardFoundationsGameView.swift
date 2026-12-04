@@ -1,25 +1,38 @@
 import Foundation
 import MusicTheoryCore
 import SwiftUI
+import ScaleClimbingProgress
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public struct FretboardFoundationsGameView: View {
-    @State private var session = GuitarFoundationSession()
+    @State private var practice: GuitarFoundationEvidenceSession
+    @State private var evidenceSaveFailed = false
+    @State private var reviewNotEligible = false
+    @State private var reviewWasAssisted = false
     @State private var start = 0
     @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
+    @AppStorage("positionAssessment") private var positionAssessment = false
     private let onGuitarAudition: (Pitch) -> Void
     private let onPianoAudition: (Pitch) -> Void
     private let onPianoReference: (Pitch) -> Void
     private let onStopAudio: () -> Void
+    private let evidenceStore: UserDefaultsEvidenceStore
     @Environment(\.scenePhase) private var scenePhase
 
     public init(onGuitarAudition: @escaping (Pitch) -> Void = { _ in },
                 onPianoAudition: @escaping (Pitch) -> Void = { _ in },
                 onPianoReference: ((Pitch) -> Void)? = nil,
-                onStopAudio: @escaping () -> Void = {}) {
+                onStopAudio: @escaping () -> Void = {},
+                evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore(),
+                reviewTarget: PitchClass? = nil) {
+        _practice = State(initialValue: GuitarFoundationEvidenceSession(reviewTarget: reviewTarget))
         self.onGuitarAudition = onGuitarAudition
         self.onPianoAudition = onPianoAudition
         self.onPianoReference = onPianoReference ?? onPianoAudition
         self.onStopAudio = onStopAudio
+        self.evidenceStore = evidenceStore
     }
 
     private var guitar: InstrumentMapping { .standardGuitar }
@@ -36,20 +49,25 @@ public struct FretboardFoundationsGameView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     PracticeCard {
                         VStack(alignment: .leading, spacing: 10) {
-                            Picker(AppCopy.text("Practice mode"), selection: Binding(
-                                get: { session.mode }, set: { mode in session.select(mode); resetWindow() })) {
-                                ForEach(GuitarFoundationMode.allCases, id: \.self) { mode in
-                                    Text(modeTitle(mode)).tag(mode)
+                            if practice.isReview {
+                                Text("Scored review: the first answer is recorded. Use Back when finished.")
+                                    .font(.footnote).accessibilityIdentifier("fretPractice.reviewContext")
+                            } else {
+                                Picker(AppCopy.text("Practice mode"), selection: Binding(
+                                    get: { practice.session.mode }, set: { mode in practice.select(mode); resetWindow() })) {
+                                    ForEach(GuitarFoundationMode.allCases, id: \.self) { mode in
+                                        Text(modeTitle(mode)).tag(mode)
+                                    }
                                 }
+                                .pickerStyle(.menu)
+                                .accessibilityIdentifier("fretPractice.mode")
                             }
-                            .pickerStyle(.menu)
-                            .accessibilityIdentifier("fretPractice.mode")
                             Text(prompt).font(.title2.bold()).accessibilityIdentifier("fretPractice.prompt")
-                            Text(String(format: AppCopy.text("Round %d of %d"), session.index + 1, session.roundCount))
+                            Text(String(format: AppCopy.text("Round %d of %d"), practice.session.index + 1, practice.session.roundCount))
                                 .font(.caption).foregroundStyle(.secondary)
-                            Text(String(format: AppCopy.text("%d/%d correct"), session.correct, session.attempts))
+                            Text(String(format: AppCopy.text("%d/%d correct"), practice.session.correct, practice.session.attempts))
                                 .font(.subheadline.monospacedDigit()).accessibilityIdentifier("fretPractice.score")
-                            if let anchor = session.round.anchor {
+                            if let anchor = practice.session.round.anchor {
                                 anchorView(anchor)
                             }
                         }
@@ -71,22 +89,36 @@ public struct FretboardFoundationsGameView: View {
                             .accessibilityLabel(AppCopy.text("Higher frets"))
                             .accessibilityIdentifier("fretPractice.higher")
                     }
-                    FretboardSelectionView(window: window, showNames: namesVisible,
-                        anchor: guitarAnchor, selected: session.selected?.position,
-                        result: session.lastResult, locked: session.lastResult == true,
+                    FretboardSelectionView(window: window, showNames: namesVisible, positionOnly: positionLabelsActive,
+                        anchor: guitarAnchor, selected: practice.session.selected?.position,
+                        result: practice.session.lastResult, locked: practice.session.lastResult == true,
                         onPreview: { position in if let pitch = guitar.pitch(at: position) { onGuitarAudition(pitch) } },
                         onSelect: submit)
                     if guitarAnchor != nil {
                         Text(AppCopy.text("Blue marks the starting position.")).font(.caption).foregroundStyle(.secondary)
                     }
                     Text(feedback).practiceFeedbackCard().accessibilityIdentifier("fretPractice.feedback")
+                    if reviewWasAssisted {
+                        Text("This answer used assistance, so it does not establish unassisted retention.")
+                            .font(.footnote).accessibilityIdentifier("fretPractice.reviewAssisted")
+                    }
+                    if reviewNotEligible {
+                        Text("This review is no longer eligible. Your exercise score is still available for this session.")
+                            .font(.footnote).accessibilityIdentifier("fretPractice.reviewNotEligible")
+                    }
+                    if evidenceSaveFailed {
+                        Text("This practice result could not be saved. Your exercise score is still available for this session.")
+                            .font(.footnote).accessibilityIdentifier("fretPractice.evidenceSaveFailed")
+                    }
                     HStack {
                         Button(AppCopy.text("Hear reference")) { hearReference() }
                             .buttonStyle(.bordered).disabled(referencePitch == nil)
                             .accessibilityIdentifier("fretPractice.hear")
                         Spacer()
-                        Button(AppCopy.text("Next round")) { session.next(); resetWindow() }
-                            .practicePrimaryAction().accessibilityIdentifier("fretPractice.next")
+                        if !practice.isReview {
+                            Button(AppCopy.text("Next round")) { practice.next(); resetWindow() }
+                                .practicePrimaryAction().accessibilityIdentifier("fretPractice.next")
+                        }
                     }
                 }
             }
@@ -98,7 +130,7 @@ public struct FretboardFoundationsGameView: View {
     }
 
     private var guitarAnchor: InstrumentPosition? {
-        guard let anchor = session.round.anchor, anchor.instrument == guitar else { return nil }
+        guard let anchor = practice.session.round.anchor, anchor.instrument == guitar else { return nil }
         return anchor.position
     }
 
@@ -108,12 +140,31 @@ public struct FretboardFoundationsGameView: View {
     }
 
     private func submit(_ position: InstrumentPosition) {
-        _ = session.submit(position)
+        let result = practice.submit(position, assisted: answerIsAssisted)
+        guard let event = result.evidence else { return }
+        do {
+            try evidenceStore.append(event)
+            reviewWasAssisted = event.kind == .review && event.assisted
+        }
+        catch EvidenceStoreError.reviewNotEligible { reviewNotEligible = true }
+        catch { evidenceSaveFailed = true }
+    }
+
+    private var positionLabelsActive: Bool {
+        positionAssessment && [.noteClass, .exactPitch, .transfer].contains(practice.session.mode)
+    }
+
+    private var answerIsAssisted: Bool {
+        #if canImport(UIKit)
+        return namesVisible || (!positionLabelsActive && (UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning))
+        #else
+        return true
+        #endif
     }
 
     private var referencePitch: Pitch? {
-        if let anchor = session.round.anchor { return anchor.pitch }
-        switch session.round.criterion {
+        if let anchor = practice.session.round.anchor { return anchor.pitch }
+        switch practice.session.round.criterion {
         case .absolutePitch(let pitch): return pitch
         case .pitchClass(let note): return Pitch(note, octave: 4)
         default: return nil
@@ -122,7 +173,7 @@ public struct FretboardFoundationsGameView: View {
 
     private func hearReference() {
         guard let pitch = referencePitch else { return }
-        if session.mode == .transfer { onPianoReference(pitch) }
+        if practice.session.mode == .transfer { onPianoReference(pitch) }
         else { onGuitarAudition(pitch) }
     }
 
@@ -152,16 +203,16 @@ public struct FretboardFoundationsGameView: View {
     }
 
     private var prompt: String {
-        switch session.round.criterion {
+        switch practice.session.round.criterion {
         case .pitchClass(let note):
             return String(format: AppCopy.text("Find any %@ on the guitar."), note.sharpName)
         case .absolutePitch(let pitch):
-            let key = session.mode == .transfer ? "Find the same piano pitch on guitar: %@." : "Find exactly %@ on the guitar."
+            let key = practice.session.mode == .transfer ? "Find the same piano pitch on guitar: %@." : "Find exactly %@ on the guitar."
             return String(format: AppCopy.text(key), pitch.description)
         case .distinctUnison:
             return AppCopy.text("Find the same pitch at a different position.")
         case .directedInterval(_, let semitones):
-            if session.mode == .octave {
+            if practice.session.mode == .octave {
                 return AppCopy.text(semitones > 0 ? "Find one octave above the starting note." : "Find one octave below the starting note.")
             }
             return String(format: AppCopy.text(semitones > 0 ? "Find %d semitones above the starting note." : "Find %d semitones below the starting note."), abs(semitones))
@@ -170,12 +221,12 @@ public struct FretboardFoundationsGameView: View {
     }
 
     private var feedback: String {
-        guard let selected = session.selected, let result = session.lastResult else {
+        guard let selected = practice.session.selected, let result = practice.session.lastResult else {
             return AppCopy.text("Choose a fretboard position.")
         }
         let prefix = AppCopy.text(result ? "Correct." : "Not yet. Try another position.")
         let actual = String(format: AppCopy.text("You played %@."), selected.pitch.description)
-        if let anchor = session.round.anchor {
+        if let anchor = practice.session.round.anchor {
             let interval = MusicalRelations.interval(from: anchor, to: selected)
             return "\(prefix) \(actual) " + String(format: AppCopy.text("Distance: %+d semitones."), interval.signedSemitones)
         }

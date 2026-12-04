@@ -1,11 +1,14 @@
 import Foundation
 import MusicTheoryCore
 import SwiftUI
+import ScaleClimbingProgress
 
 /// One shared structure and sounding focus; neither instrument owns the musical concept.
 public struct MusicAtlasGameView: View {
     private enum Mode: String, CaseIterable { case note, interval, chord, scale, key }
     @State private var atlas = MusicAtlas()
+    @State private var exposure = MusicAtlasExposureSession()
+    @State private var exposureSaveFailed = false
     @State private var mode: Mode = .note
     @State private var interval = 7
     @State private var chord = ChordDefinition.majorTriad
@@ -24,12 +27,13 @@ public struct MusicAtlasGameView: View {
     private let onSequence: ([Pitch]) -> Void
     private let onChord: ([Pitch]) -> Void
     private let onStop: () -> Void
+    private let evidenceStore: UserDefaultsEvidenceStore
 
     public init(onPiano: @escaping (Pitch) -> Void, onGuitar: @escaping (Pitch) -> Void,
                 onSequence: @escaping ([Pitch]) -> Void, onChord: @escaping ([Pitch]) -> Void,
-                onStop: @escaping () -> Void) {
+                onStop: @escaping () -> Void, evidenceStore: UserDefaultsEvidenceStore = UserDefaultsEvidenceStore()) {
         self.onPiano = onPiano; self.onGuitar = onGuitar; self.onSequence = onSequence
-        self.onChord = onChord; self.onStop = onStop
+        self.onChord = onChord; self.onStop = onStop; self.evidenceStore = evidenceStore
     }
 
     public var body: some View {
@@ -39,6 +43,10 @@ public struct MusicAtlasGameView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     PracticeCard { structureControls }
                     PracticeCard { focusControls }
+                    if exposureSaveFailed {
+                        Text("Exploration could not be saved. You can keep using Music Atlas.")
+                            .font(.footnote).accessibilityIdentifier("atlas.exposureSaveFailed")
+                    }
                     pianoPanel
                     guitarPanel(window)
                     DisclosureGroup(AppCopy.text("Explore relationships"), isExpanded: $details) {
@@ -126,6 +134,7 @@ public struct MusicAtlasGameView: View {
             PianoKeyboardView(model: keyboard, highlightedPitches: highlights, focusedPitches: matches,
                 onKeyPreview: { onPiano($0.pitch) }) { key in
                 guard atlas.select(.pianoKey(midi: key.pitch.midiNumber), on: MusicAtlas.piano) else { return }
+                recordExposure(atlas.focus.pitchClass)
                 if let first = atlas.matches(on: guitar, equivalence: .exactPitch).first, case .fret(_, let fret) = first {
                     start = max(0, fret - 1)
                 }
@@ -153,8 +162,18 @@ public struct MusicAtlasGameView: View {
                 overlayLabels: labels, shapePositions: Set(atlas.matches(on: guitar, equivalence: equivalence)),
                 onPreview: { position in if let pitch = guitar.pitch(at: position) { onGuitar(pitch) } }) { position in
                 guard atlas.select(position, on: guitar) else { return }
+                recordExposure(atlas.focus.pitchClass)
                 octave = min(6, max(2, atlas.focus.octave))
             }
+        }
+    }
+
+    private func recordExposure(_ note: PitchClass) {
+        guard let event = exposure.select(note) else { return }
+        do { try evidenceStore.append(event) }
+        catch {
+            exposure.allowRetry(for: note)
+            exposureSaveFailed = true
         }
     }
 

@@ -44,3 +44,8 @@ import Testing
             "Start with staff positions and note names."
     )
 }
+
+@Test func legacyReviewReasonDoesNotClaimObservedMastery() {
+    let item = DailyPracticeItem(skill: .notes, record: MasteryRecord(level: 3))
+    #expect(item.reason == "A review you marked is due.")
+}

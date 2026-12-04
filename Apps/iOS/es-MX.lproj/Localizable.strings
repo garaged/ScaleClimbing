@@ -244,3 +244,55 @@
 
 /* M23 isolated instrument workspace */
 "Back" = "Atrás";
+
+"Saved learning progress cannot be read. Existing data has been preserved. Restart the app or seek support before changing progress." = "No se puede leer el progreso guardado. Los datos existentes se han conservado. Reinicia la app o busca ayuda antes de cambiar tu progreso.";
+
+"A review you marked is due." = "Es momento de un repaso que marcaste.";
+"Mark reviewed records your own report; it does not measure mastery." = "Marcar como repasado registra tu propio reporte; no mide el dominio.";
+
+"This practice result could not be saved. Your exercise score is still available for this session." = "No se pudo guardar este resultado. La puntuación del ejercicio sigue disponible durante esta sesión.";
+
+"Saved practice evidence could not be read; related suggestions are unavailable." = "No se pudieron leer los resultados guardados; las sugerencias relacionadas no están disponibles.";
+"Connect your practice" = "Conecta tu práctica";
+"You practiced %@ on %@. Try it on %@." = "Practicaste %@ en %@. Inténtalo en %@.";
+"Use the activity’s next-round control to find the suggested note." = "Usa el control para pasar a la siguiente ronda y encontrar la nota sugerida.";
+
+"Scored review: the first answer is recorded. Use Back when finished." = "Repaso evaluado: se registra la primera respuesta. Usa Atrás al terminar.";
+"This review is no longer eligible. Your exercise score is still available for this session." = "Este repaso ya no cumple los requisitos. La puntuación del ejercicio sigue disponible durante esta sesión.";
+"Ready for a scored review" = "Listo para un repaso evaluado";
+"Your earlier review is due again." = "Es momento de volver a repasar lo que ya practicaste.";
+"You practiced this note successfully on separate rounds at least a day ago." = "Practicaste esta nota correctamente en rondas distintas hace al menos un día.";
+"Review %@ on piano" = "Repasar %@ en el piano";
+"This answer used assistance, so it does not establish unassisted retention." = "Esta respuesta usó ayuda, por lo que no demuestra retención sin ayuda.";
+
+"Review %@ on guitar" = "Repasar %@ en la guitarra";
+
+"This practice result could not be saved. You can keep practicing." = "No se pudo guardar este resultado. Puedes seguir practicando.";
+
+"Note labels are visible, so this is recorded as assisted practice." = "Se muestran los nombres de las notas, por lo que se registra como práctica con ayuda.";
+
+"Explore notes in Music Atlas" = "Explorar notas en el Atlas musical";
+"Exploration does not count as a scored answer." = "La exploración no cuenta como respuesta evaluada.";
+
+"Practice again" = "Practicar de nuevo";
+"Your latest first attempt for %@ on %@ was not correct. Practice it again." = "Tu último primer intento de %@ en %@ no fue correcto. Vuelve a practicarlo.";
+
+"Note evidence" = "Evidencia de notas";
+"Based on first scored attempts. Assisted answers are shown separately." = "Basada en los primeros intentos evaluados. Las respuestas con ayuda se muestran por separado.";
+"%@ on %@" = "%@ en %@";
+"No scored practice yet." = "Aún no hay práctica evaluada.";
+"Explored; not scored." = "Explorado; sin evaluar.";
+"Practiced with assistance." = "Practicado con ayuda.";
+"The latest first attempt needs more practice." = "El último primer intento requiere más práctica.";
+"Practiced independently; unassisted retention is not yet demonstrated." = "Practicado sin ayuda; aún no se ha demostrado la retención sin ayuda.";
+"A later unassisted review was correct." = "Un repaso posterior sin ayuda fue correcto.";
+"An earlier successful review is due again." = "Es momento de repetir un repaso que fue correcto.";
+
+"Exploration could not be saved. You can keep using Music Atlas." = "No se pudo guardar la exploración. Puedes seguir usando el Atlas musical.";
+"Explored in Music Atlas" = "Explorado en el Atlas musical";
+
+"White key position %d" = "Tecla blanca, posición %d";
+"Black key position %d" = "Tecla negra, posición %d";
+"String %d, fret %d" = "Cuerda %d, traste %d";
+"Position-based accessibility labels" = "Etiquetas accesibles por posición";
+"In note practice, piano positions count chromatic keys from the lowest standard key; guitar positions use string and fret. Note names remain available in other activities." = "En práctica de notas, las posiciones del piano cuentan las teclas cromáticas desde la tecla más grave estándar; en guitarra se usan cuerda y traste. Los nombres de notas siguen disponibles en otras actividades.";

@@ -117,7 +117,7 @@ public struct DailyPracticeItem: Hashable, Sendable, Identifiable {
     public var reason: String {
         record.level == 0
             ? skill.firstReviewReason
-            : "Due review at mastery \(record.level)."
+            : "A review you marked is due."
     }
 }
 
@@ -167,6 +167,11 @@ public enum DailyPracticePlan {
 }
 
 public protocol LearningProgressStore: AnyObject {
+    var storageUnavailable: Bool { get }
     func load() -> LearningProgress
     func save(_ progress: LearningProgress)
+}
+
+public extension LearningProgressStore {
+    var storageUnavailable: Bool { false }
 }

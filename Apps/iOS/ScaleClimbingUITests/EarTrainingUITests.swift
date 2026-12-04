@@ -892,4 +892,48 @@ final class EarTrainingUITests: XCTestCase {
         firstString.tap()
     }
 
+    @MainActor
+    func testPositionAssessmentSettingPersists() {
+        let app = XCUIApplication()
+        app.launch()
+        let settings = app.buttons["home.practiceSettings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        let toggle = app.switches["settings.positionAssessment"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        let previous = toggle.value as? String
+        toggle.tap()
+        let changed = toggle.value as? String
+        XCTAssertNotEqual(previous, changed)
+        app.terminate()
+        app.launch()
+        app.buttons["home.practiceSettings"].tap()
+        XCTAssertEqual(app.switches["settings.positionAssessment"].value as? String, changed)
+        app.switches["settings.positionAssessment"].tap()
+    }
+
+    @MainActor
+    func testPositionAssessmentUsesCoordinatesInNoteHunter() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-positionAssessment", "YES", "-learningAssistanceLevel", "standard"]
+        app.launch()
+        openRoute(in: app, identifier: "home.route.noteHunter")
+        let key = app.buttons["White key position 40"]
+        XCTAssertTrue(key.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["C in octave 4"].exists)
+        key.tap()
+        XCTAssertTrue(app.buttons["Next note"].exists)
+    }
+
+    @MainActor
+    func testPositionAssessmentUsesStringAndFretWithoutPitch() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-positionAssessment", "YES", "-learningAssistanceLevel", "standard"]
+        app.launch()
+        openRoute(in: app, identifier: "home.route.fretboardFoundations")
+        let position = app.buttons["fretPractice.position.1.0"]
+        XCTAssertTrue(position.waitForExistence(timeout: 10))
+        XCTAssertEqual(position.label, "String 1, fret 0")
+    }
+
 }

@@ -169,7 +169,8 @@ public struct ScaleClimbingRootView: View {
         case .timbreLab:
             TimbreLabGameView(onPlayTimbre: onPlayTimbre)
         case .learningPath:
-            LearningPathGameView()
+            LearningPathGameView(onPianoAudition: onPianoAudition, onPianoReference: onPlayPitch,
+                                 onGuitarAudition: onGuitarAudition, onStopAudio: onStopAuditions)
         case .notationTrail:
             NotationTrailGameView(
                 onPlayPitch: onPlayPitch,
@@ -393,6 +394,7 @@ private struct RouteCard: View {
 
 private struct PracticeSettingsView: View {
     @AppStorage("learningAssistanceLevel") private var assistanceRaw = LearningAssistanceLevel.standard.rawValue
+    @AppStorage("positionAssessment") private var positionAssessment = false
 
     var body: some View {
         PracticeScreen {
@@ -407,6 +409,10 @@ private struct PracticeSettingsView: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("settings.assistance")
 
+                    Toggle("Position-based accessibility labels", isOn: $positionAssessment)
+                        .accessibilityIdentifier("settings.positionAssessment")
+                    Text("In note practice, piano positions count chromatic keys from the lowest standard key; guitar positions use string and fret. Note names remain available in other activities.")
+                        .font(.footnote)
                     Text("Standard hides note names in Note Hunter so answers are not revealed. Novice shows them as a learning aid. Other keyboards keep their labels.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
