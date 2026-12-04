@@ -912,4 +912,17 @@ final class EarTrainingUITests: XCTestCase {
         app.switches["settings.positionAssessment"].tap()
     }
 
+    @MainActor
+    func testPositionAssessmentUsesCoordinatesInNoteHunter() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-positionAssessment", "YES", "-learningAssistanceLevel", "standard"]
+        app.launch()
+        openRoute(in: app, identifier: "home.route.noteHunter")
+        let key = app.buttons["White key position 40"]
+        XCTAssertTrue(key.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["C in octave 4"].exists)
+        key.tap()
+        XCTAssertTrue(app.buttons["Next note"].exists)
+    }
+
 }
