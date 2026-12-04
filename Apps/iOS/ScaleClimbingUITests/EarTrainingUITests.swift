@@ -925,4 +925,15 @@ final class EarTrainingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Next note"].exists)
     }
 
+    @MainActor
+    func testPositionAssessmentUsesStringAndFretWithoutPitch() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-positionAssessment", "YES", "-learningAssistanceLevel", "standard"]
+        app.launch()
+        openRoute(in: app, identifier: "home.route.fretboardFoundations")
+        let position = app.buttons["fretPractice.position.1.0"]
+        XCTAssertTrue(position.waitForExistence(timeout: 10))
+        XCTAssertEqual(position.label, "String 1, fret 0")
+    }
+
 }
