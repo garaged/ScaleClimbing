@@ -158,3 +158,12 @@ The feature SHALL operate offline with local data, English and es-MX, VoiceOver 
 - **WHEN** the selection is committed
 - **THEN** a subject-scoped, instrument-independent exploration event MAY be retained locally
 - **AND** it SHALL appear as exploration rather than a scored success or instrument proficiency.
+
+### Requirement: provisional mastery is narrow and explainable
+
+A provisional mastery indicator SHALL apply only to the exact recorded subject, task and instrument. It SHALL require at least two independent unassisted practice successes, two independent unassisted successful reviews at least seven days apart, and a recent successful review; later failure or stale evidence SHALL remove the indication. These thresholds are product heuristics and SHALL NOT be described as scientifically validated.
+
+#### Scenario: another instrument remains unproven
+- **GIVEN** a piano note satisfies the provisional criteria and there is no guitar evidence
+- **WHEN** the same note is evaluated for guitar
+- **THEN** guitar proficiency SHALL remain unproven.
