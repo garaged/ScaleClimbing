@@ -34,6 +34,16 @@ public final class UserDefaultsEvidenceStore {
         self.key = key
     }
 
+    /// Returns the original stored bytes without decoding or modifying them.
+    /// Unsupported non-data values are reported rather than replaced.
+    public func preservedData() throws -> Data? {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        guard let value = defaults.object(forKey: key) else { return nil }
+        guard let data = value as? Data else { throw EvidenceStoreError.unreadableData }
+        return data
+    }
+
     public func load() throws -> [LearningEvidence] {
         Self.lock.lock()
         defer { Self.lock.unlock() }
