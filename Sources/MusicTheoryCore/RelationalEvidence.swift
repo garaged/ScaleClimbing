@@ -141,6 +141,28 @@ public enum EvidenceAssessment {
         // Scheduling heuristic, not a scientific prediction or a mastery percentage.
         return date.timeIntervalSince(latestReview) >= 30 * 86_400 ? .reviewDue : .retained
     }
+    /// A deliberately conservative product heuristic for one exact subject, task
+    /// and instrument. It is not a validated measure of learning effectiveness.
+    public static func hasProvisionalMastery(_ events: [LearningEvidence], for key: EvidenceKey, asOf date: Date) -> Bool {
+        guard evaluate(events, for: key, asOf: date) == .retained else { return false }
+        let (qualified, independent) = qualifiedEvents(events, asOf: date)
+        let failure = qualified.filter {
+            $0.key == key && ($0.kind == .practice || $0.kind == .review) && $0.outcome == .failure
+        }.map(\.occurredAt).max()
+        let successes = independent.filter {
+            $0.key == key && !$0.assisted && $0.outcome == .success &&
+                (failure == nil || $0.occurredAt > failure!)
+        }
+        let practice = successes.filter { $0.kind == .practice }
+        let reviews = successes.filter { review in
+            review.kind == .review && practice.filter {
+                review.occurredAt.timeIntervalSince($0.occurredAt) >= 86_400
+            }.count >= 2
+        }.map(\.occurredAt).sorted()
+        guard let first = reviews.first, let last = reviews.last, reviews.count >= 2 else { return false }
+        return last.timeIntervalSince(first) >= 7 * 86_400
+    }
+
     /// Review is offered only after two independent unassisted successes have
     /// aged at least a day, or when a previously retained subject is due again.
     public static func reviewEligible(_ events: [LearningEvidence], for key: EvidenceKey, asOf date: Date) -> Bool {
